@@ -106,7 +106,7 @@ scripts/              local server and vendor file updater
 tests/                parser, SQL and page checks
 ```
 
-[How to publish the site](docs/publishing.md)
+Every push to `main` runs the tests and then publishes the site.
 
 ## Credits
 
