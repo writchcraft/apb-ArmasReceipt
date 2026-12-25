@@ -126,6 +126,7 @@ th { position: sticky; top: 0; background: var(--panel); color: var(--muted); wh
 .grid, .axis { stroke: var(--line); }
 .axis { stroke: var(--muted); }
 .reference { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.event { stroke: var(--muted); stroke-width: 1.5; }
 .tick, .value { font: 400 13px Barlow, sans-serif; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .value { font-weight: 600; font-size: 14px; fill: var(--ink); }
 .column, .dot { fill: var(--series); }

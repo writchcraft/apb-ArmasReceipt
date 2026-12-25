@@ -12,6 +12,10 @@ GROUP BY bought_on
 ORDER BY spent DESC
 LIMIT 5;`;
 
+// Little Orbit changed what a dollar buys around its Independence Day sale in 2018:
+// https://apbreloaded.blogspot.com/2018/
+const G1C_CHANGE = { date: '2018-07-01', label: 'Jul 2018' };
+
 const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) => entry.target.redraw?.()));
 
 export function renderReceipt(host, totals, currency) {
@@ -101,10 +105,12 @@ function spendingSection({ ledger, sql, money, axisMoney, view, redraw }) {
 function priceSection({ ledger, sql, money, axisMoney, totals }) {
   const rows = ledger.query('g1c_price_history');
   if (!rows.length) return null;
+  const showChange = rows[0].bought_on < G1C_CHANGE.date && rows.at(-1).bought_on >= G1C_CHANGE.date;
   const signed = (cents) => (cents === null || Math.round(cents) === 0 ? '–' : `${cents > 0 ? '+' : '−'}${money(Math.abs(cents))}`);
   return section({
     title: 'What 1,000 G1C cost you',
-    intro: `Each dot is one top-up. Lower is better value. The dashed line is your average, ${money(totals.cents_per_1000)}.`,
+    intro: `Each dot is one top-up. Lower is better value. The dashed line is your average, ${money(totals.cents_per_1000)}.${
+      showChange ? ' In July 2018, Little Orbit changed G1C to 100 per US dollar.' : ''}`,
     sql: sql['queries/g1c_price_history'],
     body: chartHost((host) => dotChart(host, rows.map((row) => ({
       date: row.bought_on,
@@ -114,6 +120,7 @@ function priceSection({ ledger, sql, money, axisMoney, totals }) {
       label: 'Price of 1,000 G1C for each top-up. The table below has the same numbers.',
       formatTick: axisMoney,
       average: totals.cents_per_1000,
+      event: showChange ? G1C_CHANGE : undefined,
     })),
     extra: details('Table', table([
       { label: 'Date', value: (row) => formatDay(row.bought_on) },

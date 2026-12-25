@@ -99,8 +99,9 @@ export function columnChart(host, columns, { label, formatTick, formatValue }) {
 /**
  * @param {HTMLElement} host
  * @param {{ date: string, value: number, tooltip: string[] }[]} points
+ * @param {{ average: number, event?: { date: string, label: string } }} options  event: a labelled vertical line
  */
-export function dotChart(host, points, { label, formatTick, average }) {
+export function dotChart(host, points, { label, formatTick, average, event }) {
   const values = points.map((point) => point.value);
   const { svg, y, right, bottom, addHover } = frame({
     host, label, formatTick, ...axisTicks(Math.min(...values) * 0.97, Math.max(...values) * 1.02),
@@ -114,6 +115,14 @@ export function dotChart(host, points, { label, formatTick, average }) {
   const x = (time) => (last === first ? (left + end) / 2 : left + ((time - first) / (last - first)) * (end - left));
 
   svg.append(s('line', { class: 'reference', x1: MARGIN.left, x2: right, y1: y(average), y2: y(average) }));
+
+  if (event) {
+    const eventX = x(Date.parse(event.date));
+    svg.append(
+      s('line', { class: 'event', x1: eventX, x2: eventX, y1: MARGIN.top - 4, y2: bottom }),
+      s('text', { class: 'value', x: Math.min(Math.max(eventX, MARGIN.left + 28), right - 28), y: MARGIN.top - 10, 'text-anchor': 'middle' }, event.label),
+    );
+  }
 
   const marks = points.map((point, index) => {
     const cx = x(times[index]);

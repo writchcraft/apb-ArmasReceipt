@@ -32,7 +32,7 @@ Every number on the page comes from a file in [`site/sql`](site/sql). The page s
 
 **Keeping the empty months.** Grouping by month would leave out months without purchases and make the gaps invisible. A recursive query builds the full calendar first, and a window function adds the running total. ([spending over time](site/sql/queries/spending_over_time.sql))
 
-**Following the G1C price.** No prices are written into the code. `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
+**Following the G1C price.** No prices are written into the code. `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. If your top-ups go back far enough, the chart also marks July 2018, when Little Orbit [changed G1C to 100 per US dollar](https://apbreloaded.blogspot.com/2018/). ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
 
 **Turning G1C back into money.** Each item is valued at the G1C price of the latest top-up on or before the day it was bought. ([item costs](site/sql/queries/item_costs.sql))
 
