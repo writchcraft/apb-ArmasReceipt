@@ -2,7 +2,10 @@
 
 Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
 
-![Armas Receipt with made-up sample data: the total spent on a paper receipt, above charts of spending per month and the price of G1C](docs/screenshot.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
+  <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up sample data: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
+</picture>
 
 *The screenshot uses made-up [sample data](site/data/sample.txt).*
 
@@ -17,6 +20,7 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 - What 1,000 G1C cost you each time, and which packs were the best value
 - What each item cost in G1C, with an estimate in money
 - A box for writing your own SQL queries against your purchases
+- Light and dark themes, matching your system unless you choose one
 
 Copy a page of the table, paste it, and repeat for the next page. You can paste the same page twice without counting it twice.
 

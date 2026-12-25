@@ -9,6 +9,7 @@
   <meta name="description" content="Paste your GamersFirst purchase history and see how much money and G1C you have spent on APB Reloaded. Everything stays in your browser.">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="css/style.css">
   <script src="vendor/sql.js/sql-wasm-browser.js" defer></script>
   <script src="js/app.js" type="module"></script>
@@ -16,7 +17,16 @@
 <body>
   <header class="top">
     <span class="brand"><img src="icon.svg" alt="" width="28" height="28">Armas Receipt</span>
-    <label class="currency">Currency you paid in <select id="currency"></select></label>
+    <div class="settings">
+      <label>Paid in <select id="currency"></select></label>
+      <label>Theme
+        <select id="theme" autocomplete="off">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   <main>
