@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- The picture shown when the site is shared. Save this page as site/preview.png at 1200 x 630. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Link preview</title>
+  <link rel="stylesheet" href="../site/css/style.css">
+  <style>
+    body { width: 1200px; height: 630px; max-width: none; margin: 0; padding: 0 72px; overflow: hidden; display: grid; grid-template-columns: 1fr 420px; gap: 72px; align-items: center; }
+    .brand { font-size: 34px; gap: 14px; }
+    h1 { margin-top: 36px; font-size: 92px; line-height: 1; }
+    .lead { margin-top: 28px; font-size: 29px; line-height: 1.35; color: var(--muted); }
+    .receipt { padding: 34px 32px 44px; font-size: 23px; }
+    .receipt-title { font-size: 30px; }
+    .total { font-size: 100px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="brand"><img src="../site/icon.svg" alt="" width="44" height="44">Armas Receipt</span>
+    <h1>What have you spent on APB?</h1>
+    <p class="lead">Paste your GamersFirst purchase history. The total adds itself up.</p>
+  </main>
+  <div class="receipt">
+    <p class="receipt-title">Total spent</p>
+    <p class="total">$249.99</p>
+    <dl>
+      <div class="line"><dt>14 G1C top-ups</dt><dd>$249.99</dd></div>
+      <div class="line rule"><dt>G1C bought</dt><dd>25,190</dd></div>
+      <div class="line"><dt>G1C spent</dt><dd>17,441</dd></div>
+      <div class="line"><dt>G1C left over</dt><dd>7,749</dd></div>
+    </dl>
+  </div>
+</body>
+</html>

@@ -104,7 +104,7 @@ site/                 the whole website, served as it is
   js/ledger.js        runs the SQL files
   js/report.js        draws the receipt, tables and charts
   vendor/             SQLite (sql.js) and the Barlow fonts
-scripts/              local server and vendor file updater
+scripts/              local server, vendor file updater and link preview source
 tests/                parser, SQL and page checks
 ```
 

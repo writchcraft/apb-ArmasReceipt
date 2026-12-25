@@ -14,6 +14,7 @@ test('vendored files match the installed packages', () => {
 
 test('the page only links to files that exist', () => {
   const links = [...read('index.html').matchAll(/(?:src|href)="(?!https:)([^"]+)"/g)].map((match) => match[1]);
+  links.push(read('index.html').match(/og:image" content="https:\/\/writchcraft\.github\.io\/apb-ArmasReceipt\/([^"]+)"/)[1]);
   assert.ok(links.length >= 4);
   for (const link of links) assert.ok(existsSync(new URL(`../site/${link}`, import.meta.url)), link);
 });
