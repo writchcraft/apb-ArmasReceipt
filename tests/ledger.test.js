@@ -81,6 +81,19 @@ test('overlapping pages only add the new rows', () => {
   assert.equal(totals(ledger).spent_cents, 1800);
 });
 
+test('the same purchases copied from both history pages count once', () => {
+  const ledger = ledgerWith(
+    item('500 Joker Tickets', '80', '2026-01-02'),
+    item('500 Joker Tickets', '80', '2026-01-02'),
+  );
+  const { added, repeats } = ledger.add(parse([
+    '500 Joker Tickets\t80 G1C\t2026-01-02 23:13\tG1 Credits',
+    '500 Joker Tickets\t80 G1C\t2026-01-02 23:13\tG1 Credits',
+    '500 Joker Tickets\t80 G1C\t2026-01-02 09:40\tG1 Credits',
+  ].join('\n')));
+  assert.deepEqual([added.length, repeats.length], [1, 2]);
+});
+
 test('repeats can be added on purpose', () => {
   const line = topUp('500', '6.00', '2026-01-01');
   const ledger = ledgerWith(line, line);

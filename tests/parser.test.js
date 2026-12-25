@@ -57,6 +57,19 @@ test('reads tables copied with one cell per line', () => {
   assert.deepEqual(unread, []);
 });
 
+test('reads the page that puts the date and time before the payment', () => {
+  const expected = one('500 Joker Tickets\t80 G1C\tG1 Credits\t2026-01-21');
+  assert.deepEqual(one('500 Joker Tickets \t80 G1C \t2026-01-21 23:28 \tG1 Credits'), expected);
+  assert.deepEqual(one('500 Joker Tickets 80 G1C 2026-01-21 23:28 G1 Credits'), expected);
+  assert.deepEqual(one('500 Joker Tickets\n80 G1C\n2026-01-21 23:28\nG1 Credits'), expected);
+  assert.equal(one('Checkout G1C (1,100)\t12.00\t2026-01-21 23:28\tPayPal').kind, 'topup');
+
+  const heading = 'PURCHASE HISTORY\nProduct\tPrice\tDate\tPayment Type\n';
+  assert.deepEqual(parsePurchases(heading), { rows: [], unread: [] });
+  assert.deepEqual(parsePurchases(heading.replaceAll('\t', '\n')), { rows: [], unread: [] });
+  assert.equal(parsePurchases('Hat\t99 G1C\t2026-02-31 10:00\tG1 Credits').rows.length, 0);
+});
+
 test('converts prices to exact cents', () => {
   const cents = (price) => one(`Checkout G1C (500)\t${price}\tPayPal\t2026-01-11`).priceCents;
   assert.equal(cents('23.99'), 2399);
