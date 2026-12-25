@@ -2,6 +2,8 @@
 
 Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
 
+**[Open Armas Receipt](https://writchcraft.github.io/apb-ArmasReceipt/)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
   <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up purchases: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
