@@ -198,6 +198,19 @@ function itemSection({ ledger, sql, money }) {
   });
 }
 
+function yearSection({ ledger, sql, money }) {
+  return section({
+    title: 'Year by year',
+    sql: sql['queries/by_year'],
+    body: table([
+      { label: 'Year', value: (row) => row.year },
+      { label: 'Spent', number: true, value: (row) => money(row.spent_cents) },
+      { label: 'G1C bought', number: true, value: (row) => formatNumber(row.g1c_bought) },
+      { label: 'G1C spent', number: true, value: (row) => formatNumber(row.g1c_spent) },
+    ], ledger.query('by_year')),
+  });
+}
+
 function querySection({ ledger, view }) {
   const input = h('textarea', { id: 'query', rows: 7, spellcheck: false, value: view.query ?? DEFAULT_QUERY });
   const output = h('div', { className: 'query-result', 'aria-live': 'polite' });
@@ -265,7 +278,7 @@ export function renderReport(host, { ledger, sql, currency, view, actions }) {
     },
   };
   const sections = [
-    spendingSection, priceSection, packSection, itemSection, methodSection, querySection, allSection,
+    spendingSection, priceSection, packSection, itemSection, methodSection, yearSection, querySection, allSection,
   ].map((build) => build(context)).filter(Boolean);
   host.replaceChildren(...sections);
 }

@@ -206,6 +206,17 @@ test('pack costs match a step-by-step simulation', () => {
   }
 });
 
+test('years add up to the totals', () => {
+  const ledger = ledgerWith(PURCHASES);
+  const years = ledger.query('by_year');
+  const sum = (key) => years.reduce((total, row) => total + row[key], 0);
+  assert.ok(years.length > 1);
+  assert.deepEqual(
+    [sum('spent_cents'), sum('g1c_bought'), sum('g1c_spent')],
+    [totals(ledger).spent_cents, totals(ledger).g1c_bought, totals(ledger).g1c_spent],
+  );
+});
+
 test('items without top-ups are estimated at the basic G1C price of their day', () => {
   const estimate = (...lines) => ledgerWith(...lines).query('list_price_estimate')[0].usd_cents;
   near(estimate(item('Old', '800', '2018-07-08')), 1000);

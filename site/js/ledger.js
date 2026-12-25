@@ -14,6 +14,7 @@ export const SQL_FILES = [
   'queries/pack_prices',
   'queries/item_costs',
   'queries/item_packs',
+  'queries/by_year',
   'queries/payment_methods',
   'queries/all_purchases',
 ];
