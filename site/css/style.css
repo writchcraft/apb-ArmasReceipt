@@ -10,6 +10,7 @@
   --panel: light-dark(#ffffff, #1c1f23);
   --ink: light-dark(#17191c, #eceef0);
   --muted: light-dark(#555c64, #a2a9b1);
+  --example: light-dark(#70767d, #7f868e);
   --line: light-dark(#d3d8dd, #343a41);
   --field: light-dark(#ffffff, #131518);
   --field-line: light-dark(#757d86, #6b747e);
@@ -64,7 +65,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.danger { color: var(--problem); }
 button.link { min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 textarea { display: block; width: 100%; padding: 12px; resize: vertical; font: 400 0.92rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
-textarea::placeholder { color: var(--muted); opacity: 1; }
+textarea::placeholder { color: var(--example); opacity: 1; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 
 /* Paste form and receipt */

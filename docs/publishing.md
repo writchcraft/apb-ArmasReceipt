@@ -20,10 +20,6 @@ The site is tested on every push. It is only deployed once the repository is pub
    gh workflow run site.yml -R writchcraft/apb-ArmasReceipt
    ```
 
-4. When the run finishes, open <https://writchcraft.github.io/apb-ArmasReceipt/>, check it, and show the link on the repository page:
-
-   ```bash
-   gh repo edit writchcraft/apb-ArmasReceipt --homepage https://writchcraft.github.io/apb-ArmasReceipt/
-   ```
+4. When the run finishes, open <https://writchcraft.github.io/apb-ArmasReceipt/> and check it. The repository's About box already links to it.
 
 5. Add the same link near the top of the README.

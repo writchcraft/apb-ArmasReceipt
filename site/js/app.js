@@ -9,6 +9,7 @@ const CURRENCY_KEY = 'armas-receipt.currency';
 const element = (id) => document.getElementById(id);
 const pasteBox = element('paste-box');
 const status = element('status');
+const EXAMPLE_ROWS = pasteBox.placeholder;
 
 const view = {}; // choices that survive a redraw: chart grouping, typed query
 const otherTabs = new BroadcastChannel('armas-receipt');
@@ -35,6 +36,8 @@ function render() {
     ledger, sql, currency, view, actions: { downloadText, downloadDatabase, clear },
   });
   element('sample').hidden = !ledger.isEmpty;
+  // The greyed-out example is not what the sample total adds up, so never show both.
+  pasteBox.placeholder = isSample ? 'Paste your own purchases here' : EXAMPLE_ROWS;
 }
 
 function replaceLedger(saved) {
