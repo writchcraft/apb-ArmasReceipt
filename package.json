@@ -1,5 +1,5 @@
 {
-  "name": "apb-armasledger",
+  "name": "apb-armasreceipt",
   "version": "1.0.0",
   "private": true,
   "description": "Paste your GamersFirst purchase history and see what you spent on APB Reloaded. SQL runs in your browser.",

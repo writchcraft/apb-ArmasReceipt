@@ -40,7 +40,7 @@ export class Ledger {
       this.#db.exec(sql.schema);
     } else if (this.#db.exec('PRAGMA user_version')[0].values[0][0] !== SCHEMA_VERSION) {
       this.#db.close();
-      throw new Error('The saved ledger was made by a different version of this page.');
+      throw new Error('The saved receipt was made by a different version of this page.');
     }
   }
 

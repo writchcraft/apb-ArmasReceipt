@@ -4,7 +4,7 @@ const KEY = 'ledger.sqlite';
 
 function open() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('apb-armas-ledger', 1);
+    const request = indexedDB.open('apb-armas-receipt', 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

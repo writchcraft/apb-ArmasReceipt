@@ -192,7 +192,7 @@ function querySection({ ledger, view }) {
   };
   return h('section', { className: 'panel wide' },
     h('h2', {}, 'Ask your own question'),
-    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your ledger. Tables: purchases, items, payment_methods, imports.'),
+    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports.'),
     h('label', { htmlFor: 'query' }, 'SQLite query'),
     input,
     h('div', { className: 'actions' }, h('button', { type: 'button', onclick: run }, 'Run query')),

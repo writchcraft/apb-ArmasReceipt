@@ -1,8 +1,8 @@
-# Armas Ledger | What have you spent on APB?
+# Armas Receipt | What have you spent on APB?
 
 Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
 
-![Armas Ledger with made-up sample data: a receipt showing the total spent, above charts of spending per month and the price of G1C](docs/screenshot.jpg)
+![Armas Receipt with made-up sample data: the total spent on a paper receipt, above charts of spending per month and the price of G1C](docs/screenshot.jpg)
 
 *The screenshot uses made-up [sample data](site/data/sample.txt).*
 
@@ -51,11 +51,11 @@ erDiagram
 
 ## Good to know
 
-- **Missing pages mean missing money.** The ledger only knows what you paste. If G1C left over doesn't match your balance in the game, a page may be missing or you were given G1C.
+- **Missing pages mean missing money.** The receipt only knows what you paste. If G1C left over doesn't match your balance in the game, a page may be missing or you were given G1C.
 - **Identical purchases split across two pages** look like a repeat. The page tells you what it skipped and lets you add it anyway.
 - **The history has no currency.** The currency menu only changes the symbol. It doesn't convert anything.
 - **Money per item is an estimate.** G1C from different top-ups gets mixed in your balance.
-- **Your ledger lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
+- **Your receipt lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
 
 ## Privacy
 

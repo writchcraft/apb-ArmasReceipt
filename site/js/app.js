@@ -5,13 +5,13 @@ import { parsePurchases } from './parser.js';
 import { renderReceipt, renderReport } from './report.js';
 import { deleteBytes, loadBytes, saveBytes } from './storage.js';
 
-const CURRENCY_KEY = 'armas-ledger.currency';
+const CURRENCY_KEY = 'armas-receipt.currency';
 const element = (id) => document.getElementById(id);
 const pasteBox = element('paste-box');
 const status = element('status');
 
 const view = {}; // choices that survive a redraw: chart grouping, typed query
-const otherTabs = new BroadcastChannel('armas-ledger');
+const otherTabs = new BroadcastChannel('armas-receipt');
 
 let SQL;
 let sql;
@@ -70,7 +70,7 @@ function describe({ importId, added, repeats }, unread) {
       importId !== null && h('button', { type: 'button', className: 'link', onclick: () => undo(importId) }, 'Undo')),
     repeats.length > 0 && h('div', {},
       h('p', {},
-        `Skipped ${count(repeats.length, 'purchase')} already in your ledger. `,
+        `Skipped ${count(repeats.length, 'purchase')} already on your receipt. `,
         h('button', { type: 'button', className: 'link', onclick: () => addRows(repeats, { keepRepeats: true }) }, 'Add anyway')),
       lineList('Show skipped', repeats.map((row) => `${row.item}, ${row.boughtOn}`))),
     unread.length > 0 && h('div', { className: 'problem' },
@@ -147,11 +147,11 @@ function download(name, type, content) {
 }
 
 function downloadText() {
-  download('armas-ledger.txt', 'text/plain', ledger.toText());
+  download('armas-receipt.txt', 'text/plain', ledger.toText());
 }
 
 function downloadDatabase() {
-  download('armas-ledger.sqlite', 'application/vnd.sqlite3', ledger.toBytes());
+  download('armas-receipt.sqlite', 'application/vnd.sqlite3', ledger.toBytes());
 }
 
 function setUpCurrency() {
@@ -184,7 +184,7 @@ async function start() {
   try {
     saved = await loadBytes();
   } catch {
-    warning = 'This browser blocks storage, so your ledger will not be saved.';
+    warning = 'This browser blocks storage, so your receipt will not be saved.';
   }
   replaceLedger(saved);
 

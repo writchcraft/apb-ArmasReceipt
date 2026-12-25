@@ -7,4 +7,7 @@ Thumbs.db
 
 # Real purchase histories stay out of the repository
 /private/
-armas-ledger*.txt
+armas-receipt*.txt
+
+# Local AI tool notes
+.rune/
