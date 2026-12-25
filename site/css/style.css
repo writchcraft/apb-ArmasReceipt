@@ -99,7 +99,8 @@ textarea::placeholder { color: var(--example); opacity: 1; }
 /* Report */
 #report { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
 .panel { min-width: 0; padding: 22px; border-radius: 6px; background: var(--panel); position: relative; }
-.panel.wide { grid-column: 1 / -1; }
+.panel.wide,
+.panel:nth-child(odd):not(.wide):has(+ .wide) { grid-column: 1 / -1; } /* no gap beside the last small panel */
 .intro { margin-top: 6px; color: var(--muted); }
 .panel > .table-scroll, .panel > .chart { margin-top: 14px; }
 .panel > label { display: block; margin: 14px 0 6px; font-weight: 600; }
