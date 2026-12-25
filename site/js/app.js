@@ -17,7 +17,6 @@ const otherTabs = new BroadcastChannel('armas-receipt');
 let SQL;
 let sql;
 let ledger;
-let isSample = false;
 let currency = CURRENCIES[0];
 
 function say(...content) {
@@ -35,9 +34,8 @@ function render() {
   renderReport(element('report'), {
     ledger, sql, currency, view, actions: { downloadText, downloadDatabase, clear },
   });
-  element('sample').hidden = !ledger.isEmpty;
-  // The greyed-out example is not what the sample total adds up, so never show both.
-  pasteBox.placeholder = isSample ? 'Paste your own purchases here' : EXAMPLE_ROWS;
+  // The greyed-out example goes away once there is a real total beside it.
+  pasteBox.placeholder = ledger.isEmpty ? EXAMPLE_ROWS : 'Paste the next page here';
 }
 
 function replaceLedger(saved) {
@@ -47,7 +45,6 @@ function replaceLedger(saved) {
 }
 
 async function save() {
-  if (isSample) return;
   try {
     await (ledger.isEmpty ? deleteBytes() : saveBytes(ledger.toBytes()));
     otherTabs.postMessage('saved');
@@ -83,10 +80,6 @@ function describe({ importId, added, repeats }, unread) {
 }
 
 async function addRows(rows, { unread = [], keepRepeats = false } = {}) {
-  if (isSample) {
-    isSample = false;
-    replaceLedger();
-  }
   try {
     const result = ledger.add(rows, { keepRepeats });
     render();
@@ -115,27 +108,7 @@ async function addFromBox() {
   if (await addRows(rows, { unread })) pasteBox.value = '';
 }
 
-async function showSample() {
-  const { rows } = parsePurchases(await fetchText('data/sample.txt'));
-  isSample = true;
-  ledger.add(rows);
-  render();
-  say(h('p', {}, 'This is made-up sample data. It goes away when you paste your own. ',
-    h('button', { type: 'button', className: 'link', onclick: leaveSample }, 'Clear sample')));
-}
-
-function leaveSample() {
-  isSample = false;
-  replaceLedger();
-  render();
-  say();
-}
-
 async function clear() {
-  if (isSample) {
-    leaveSample();
-    return;
-  }
   if (!window.confirm('Delete every purchase from this browser? This cannot be undone.')) return;
   replaceLedger();
   render();
@@ -196,15 +169,12 @@ async function start() {
   say(warning);
 
   element('add').disabled = false;
-  element('sample').disabled = false;
   element('add').addEventListener('click', addFromBox);
-  element('sample').addEventListener('click', showSample);
   // A paste into the empty box counts straight away, so pages can be pasted one after another.
   pasteBox.addEventListener('paste', () => {
     if (!pasteBox.value.trim()) setTimeout(addFromBox);
   });
   otherTabs.addEventListener('message', async () => {
-    if (isSample) return;
     replaceLedger(await loadBytes());
     render();
     say('Updated from another tab.');

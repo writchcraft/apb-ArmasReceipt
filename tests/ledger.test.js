@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parsePurchases } from '../site/js/parser.js';
-import { newLedger, read } from './helpers.js';
+import { newLedger, PURCHASES } from './helpers.js';
 
 const parse = (text) => parsePurchases(text).rows;
 const topUp = (g1c, price, date, method = 'PayPal') =>
@@ -24,8 +24,8 @@ test('an empty ledger totals zero', () => {
   assert.deepEqual(ledger.query('spending_over_time', { unit: 'month' }), []);
 });
 
-test('totals match a separate count of the sample file', () => {
-  const text = read('data/sample.txt');
+test('totals match a separate count of the pasted text', () => {
+  const text = PURCHASES;
   let cents = 0;
   let bought = 0;
   let spent = 0;
@@ -58,7 +58,7 @@ test('identical purchases in one paste all count', () => {
 });
 
 test('pasting the same page again adds nothing', () => {
-  const page = parse(read('data/sample.txt'));
+  const page = parse(PURCHASES);
   const ledger = newLedger();
   ledger.add(page);
   const before = totals(ledger);
@@ -163,21 +163,21 @@ test('payment method shares add up to one', () => {
 });
 
 test('the text export rebuilds the same ledger', () => {
-  const original = ledgerWith(read('data/sample.txt'), 'Bundle\t1234.05\tPayPal\t2026-01-02');
+  const original = ledgerWith(PURCHASES, 'Bundle\t1234.05\tPayPal\t2026-01-02');
   const copy = ledgerWith(original.toText());
   assert.deepEqual(totals(copy), totals(original));
   assert.equal(copy.toText(), original.toText());
 });
 
 test('a saved database can be opened again', () => {
-  const original = ledgerWith(read('data/sample.txt'));
+  const original = ledgerWith(PURCHASES);
   const reopened = newLedger(original.toBytes());
   assert.deepEqual(totals(reopened), totals(original));
-  assert.deepEqual(totals(original), totals(ledgerWith(read('data/sample.txt'))));
+  assert.deepEqual(totals(original), totals(ledgerWith(PURCHASES)));
 });
 
 test('typed SQL runs on a copy', () => {
-  const ledger = ledgerWith(read('data/sample.txt'));
+  const ledger = ledgerWith(PURCHASES);
   const before = totals(ledger);
   const result = ledger.runOnCopy('DELETE FROM purchases; SELECT COUNT(*) AS n FROM purchases');
   assert.deepEqual(result, { columns: ['n'], values: [[0]], hasMore: false });

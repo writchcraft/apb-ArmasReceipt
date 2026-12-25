@@ -4,10 +4,10 @@ Paste your purchase history from GamersFirst and see how much money and G1C you 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
-  <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up sample data: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
+  <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up purchases: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
 </picture>
 
-*The screenshot uses made-up [sample data](site/data/sample.txt).*
+*The screenshot uses [made-up purchases](tests/purchases.txt).*
 
 ## Why I made it
 
