@@ -230,11 +230,18 @@ test('years add up to the totals', () => {
   );
 });
 
-test('items without top-ups are estimated at the basic G1C price of their day', () => {
+test('G1C no top-up paid for is estimated at the basic G1C price of their day', () => {
   const estimate = (...lines) => ledgerWith(...lines).query('list_price_estimate')[0].usd_cents;
   near(estimate(item('Old', '800', '2018-07-08')), 1000);
   near(estimate(item('New', '800', '2018-07-09')), 800);
-  near(estimate(item('Old', '80', '2012-01-01'), item('New', '1,000', '2026-01-01'), topUp('500', '6.00', '2026-01-01')), 1100);
+
+  const partly = ledgerWith(
+    item('Old', '80', '2012-01-01'),
+    item('New', '1,000', '2026-01-01'),
+    topUp('600', '6.00', '2026-01-01'),
+  ).query('list_price_estimate')[0];
+  assert.equal(partly.g1c, 480);
+  near(partly.usd_cents, 100 + 400);
   assert.equal(newLedger().query('list_price_estimate')[0].usd_cents, 0);
 });
 

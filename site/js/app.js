@@ -39,7 +39,7 @@ function render() {
     ledger, sql, currency, view, actions: { downloadText, downloadDatabase, clear },
   });
   // The greyed-out example goes away once there is a real total beside it.
-  pasteBox.placeholder = ledger.isEmpty ? EXAMPLE_ROWS : 'Paste the next page here';
+  pasteBox.placeholder = ledger.isEmpty ? EXAMPLE_ROWS : 'Paste more purchases here';
 }
 
 function replaceLedger(saved) {

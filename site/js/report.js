@@ -20,15 +20,16 @@ const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) =
 export function renderReceipt(host, { totals, estimate, currency }) {
   const line = (label, value, className = '') =>
     h('div', { className: `line ${className}` }, h('dt', {}, label), h('dd', {}, value));
-  const difference = totals.g1c_bought - totals.g1c_spent;
+  const leftOver = totals.g1c_bought - totals.g1c_spent + estimate.g1c;
   const isEstimate = totals.items > 0 && totals.topups + totals.cash_items === 0;
 
   let note = 'If G1C left over does not match your balance, some pages may be missing.';
   if (isEstimate) {
     note = 'Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since. '
       + 'Paste your Checkout G1C rows to see what you really paid.';
-  } else if (difference < 0) {
-    note = 'You spent more G1C than you bought here. Some top-up pages may be missing, or you were given G1C.';
+  } else if (estimate.g1c > 0) {
+    note = `The total only counts the Checkout G1C rows you pasted. They do not cover ${formatNumber(estimate.g1c)} of the G1C you spent. `
+      + `If you bought that too, it cost about ${formatMoney(estimate.usd_cents, 'USD')} more at the basic US price.`;
   }
 
   host.replaceChildren(...[
@@ -38,14 +39,15 @@ export function renderReceipt(host, { totals, estimate, currency }) {
       : formatMoney(totals.spent_cents, currency)),
     h('p', { className: 'receipt-dates' }, totals.first_day
       ? `${formatDay(totals.first_day)} to ${formatDay(totals.last_day)}`
-      : 'Paste your first page to start'),
+      : 'Paste your purchases to start'),
     h('dl', {},
       !isEstimate && line(count(totals.topups, 'G1C top-up'), formatMoney(totals.topup_cents, currency)),
       totals.cash_items > 0
         && line(`${count(totals.cash_items, 'item')} paid with money`, formatMoney(totals.cash_cents, currency)),
       !isEstimate && line('G1C bought', formatNumber(totals.g1c_bought), 'rule'),
       line(`G1C spent on ${count(totals.items, 'item')}`, formatNumber(totals.g1c_spent)),
-      !isEstimate && line('G1C left over', formatNumber(difference)),
+      !isEstimate && estimate.g1c > 0 && line('G1C with no top-up here', formatNumber(estimate.g1c)),
+      !isEstimate && line('G1C left over', formatNumber(leftOver)),
       !isEstimate && line('Average price of 1,000 G1C',
         totals.cents_per_1000 === null ? '–' : formatMoney(totals.cents_per_1000, currency), 'rule')),
     totals.first_day && h('p', { className: 'receipt-note' }, note),
