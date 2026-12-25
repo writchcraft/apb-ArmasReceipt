@@ -1,0 +1,94 @@
+# Armas Ledger | What have you spent on APB?
+
+Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
+
+![Armas Ledger with made-up sample data: a receipt showing the total spent, above charts of spending per month and the price of G1C](docs/screenshot.jpg)
+
+*The screenshot uses made-up [sample data](site/data/sample.txt).*
+
+## Why I made it
+
+GamersFirst lists your purchases but does not add them up. The price of G1C has also changed over the years, so the amount of G1C you bought doesn't tell you what you paid.
+
+## What it shows
+
+- Total money spent, G1C bought, G1C spent and G1C left over
+- Spending per month or year
+- What 1,000 G1C cost you each time, and which packs were the best value
+- What each item cost in G1C, with an estimate in money
+- A box for writing your own SQL queries against your purchases
+
+Copy a page of the table, paste it, and repeat for the next page. You can paste the same page twice without counting it twice.
+
+## How I used SQL
+
+Every number on the page comes from a file in [`site/sql`](site/sql). The page shows the SQL under each section, and the tests run the same files.
+
+**Spotting repeats without an order number.** Two identical rows could be one purchase pasted twice, or two real purchases on the same day. I number identical rows within each paste using `ROW_NUMBER()`, and a `UNIQUE` constraint includes that number. Three identical top-ups in one paste all count. Pasting that page again adds nothing. ([schema](site/sql/schema.sql), [import](site/sql/import/add_purchases.sql))
+
+**Keeping the empty months.** Grouping by month would leave out months without purchases and make the gaps invisible. A recursive query builds the full calendar first, and a window function adds the running total. ([spending over time](site/sql/queries/spending_over_time.sql))
+
+**Following the G1C price.** No prices are written into the code. `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
+
+**Turning G1C back into money.** Each item is valued at the G1C price of the latest top-up on or before the day it was bought. ([item costs](site/sql/queries/item_costs.sql))
+
+Prices are stored as whole cents, so totals have no rounding errors.
+
+```mermaid
+erDiagram
+    IMPORTS ||--o{ PURCHASES : adds
+    ITEMS ||--o{ PURCHASES : names
+    PAYMENT_METHODS ||--o{ PURCHASES : pays
+    PURCHASES {
+        text kind "topup, item or cash"
+        text bought_on
+        int price_cents
+        int g1c_in
+        int g1c_out
+        int occurrence "1, 2, 3 for identical rows"
+    }
+```
+
+## Good to know
+
+- **Missing pages mean missing money.** The ledger only knows what you paste. If G1C left over doesn't match your balance in the game, a page may be missing or you were given G1C.
+- **Identical purchases split across two pages** look like a repeat. The page tells you what it skipped and lets you add it anyway.
+- **The history has no currency.** The currency menu only changes the symbol. It doesn't convert anything.
+- **Money per item is an estimate.** G1C from different top-ups gets mixed in your balance.
+- **Your ledger lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
+
+## Privacy
+
+There is no server, account or tracking. The page's [Content Security Policy](site/index.html) tells the browser to block requests to any other site. SQLite and the fonts are included in the repository, so nothing loads from elsewhere.
+
+## Run it yourself
+
+You need Node.js 24 or newer. There is no build step.
+
+```bash
+npm install
+npm start
+```
+
+Then open <http://127.0.0.1:5120/>. Run the checks with `npm run lint` and `npm test`.
+
+## Files
+
+```text
+site/                 the whole website, served as it is
+  sql/                tables, import rules and queries
+  js/parser.js        turns pasted text into rows
+  js/ledger.js        runs the SQL files
+  js/report.js        draws the receipt, tables and charts
+  vendor/             SQLite (sql.js) and the Barlow fonts
+scripts/              local server and vendor file updater
+tests/                parser, SQL and page checks
+```
+
+[How to publish the site](docs/publishing.md)
+
+## Credits
+
+[SQLite](https://sqlite.org/) through [sql.js](https://github.com/sql-js/sql.js) (MIT). [Barlow](https://github.com/jpt/barlow) typeface (SIL Open Font License). My own code is under the [MIT licence](LICENSE).
+
+This is a fan project. It is not affiliated with or endorsed by GamersFirst or Little Orbit. APB Reloaded and item names belong to their owners.
