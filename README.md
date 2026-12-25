@@ -29,7 +29,15 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 3. Paste them into Armas Receipt. The total updates straight away.
 4. Go to the next page of the table and repeat until you reach the end.
 
-Include both kinds of rows: G1C you bought with money, such as `Checkout G1C (1,100)`, and items you bought with G1C. You can paste the same page twice without counting it twice.
+Rows look like this:
+
+```text
+Mirage S-24                   1,039 G1C   G1 Credits   2026-10-16
+Vehicle Collector's Pack      2,183 G1C   G1 Credits   2026-10-16
+Cisco Uber Bundle             2,153 G1C   G1 Credits   2026-10-11
+```
+
+Include the `Checkout G1C` rows as well. Those are the ones with the money you paid. You can paste the same page twice without counting it twice.
 
 ## How I used SQL
 
