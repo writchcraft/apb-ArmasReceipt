@@ -149,6 +149,10 @@ test('items use up the oldest G1C first', () => {
   near(cost.First, 600);
   near(cost.Split, 400 + 1200);
   assert.equal(cost['Paid in money'], 500);
+  assert.deepEqual(
+    ledger.query('item_packs').filter((row) => row.item === 'Split').map((row) => [row.pack_bought_on, row.g1c]),
+    [['2026-02-10', 600], ['2026-01-10', 400]],
+  );
 });
 
 test('items never use G1C that was bought later', () => {

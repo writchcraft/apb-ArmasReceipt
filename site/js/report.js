@@ -172,9 +172,12 @@ function methodSection({ ledger, sql, money }) {
   });
 }
 
+const unbroken = (text) => text.replaceAll(' ', '\u00a0');
+
 function itemSection({ ledger, sql, money }) {
   const rows = ledger.query('item_costs');
   if (!rows.length) return null;
+  const packs = ledger.query('item_packs');
   return section({
     title: 'Where it went',
     intro: 'Cost uses up your oldest G1C first, at the price you paid for it. A dash means your earlier top-ups do not cover the item.',
@@ -185,6 +188,13 @@ function itemSection({ ledger, sql, money }) {
       { label: 'G1C', number: true, value: (row) => formatNumber(row.g1c_spent) },
       { label: 'Cost', number: true, value: (row) => (row.value_cents === null ? '–' : money(row.value_cents)) },
     ], rows),
+    extra: packs.length > 0 && details('Which packs paid', table([
+      { label: 'Item', value: (row) => row.item },
+      { label: 'Bought', value: (row) => unbroken(formatDay(row.bought_on)) },
+      { label: 'Pack', value: (row) => `${unbroken(`${formatNumber(row.pack_g1c)} G1C`)}, ${unbroken(formatDay(row.pack_bought_on))}` },
+      { label: 'G1C used', number: true, value: (row) => formatNumber(row.g1c) },
+      { label: 'Cost', number: true, value: (row) => money(row.cost_cents) },
+    ], packs)),
   });
 }
 

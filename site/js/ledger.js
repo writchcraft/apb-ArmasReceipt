@@ -13,6 +13,7 @@ export const SQL_FILES = [
   'queries/g1c_price_history',
   'queries/pack_prices',
   'queries/item_costs',
+  'queries/item_packs',
   'queries/payment_methods',
   'queries/all_purchases',
 ];

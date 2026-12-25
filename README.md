@@ -20,7 +20,7 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 - Total money spent, G1C bought, G1C spent and G1C left over
 - Spending per month or year
 - What 1,000 G1C cost you each time, and which packs were the best value
-- What each item cost in G1C and in money
+- What each item cost in G1C and in money, and which packs paid for it
 - A box for writing your own SQL queries against your purchases
 - Light and dark themes, matching your system unless you choose one
 
