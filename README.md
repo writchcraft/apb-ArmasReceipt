@@ -27,20 +27,19 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 
 ## How to use it
 
-1. Sign in to GamersFirst and open your [APB purchase history](https://www.gamersfirst.com/purchase-history/apb). You can also get there from **My Account > Purchase History**.
-2. Select all the rows in the table, from the first purchase to the last date, and copy them.
-3. Paste them into Armas Receipt. The total updates straight away.
-4. Go to the next page of the table and repeat until you reach the end.
+1. Sign in to GamersFirst and open your [full list of items](https://www.gamersfirst.com/marketplace/ingame/purchase_history.php?gameID=20). It shows everything you bought with G1C on one page.
+2. Select everything on that page, copy it and paste it into Armas Receipt. The total updates straight away.
+3. That list leaves out what you paid for G1C. For the real total, also paste the `Checkout G1C` rows from your [purchase history](https://www.gamersfirst.com/purchase-history/apb), one page at a time.
 
 Rows look like this:
 
 ```text
-Mirage S-24                   1,039 G1C   G1 Credits   2026-10-16
-Vehicle Collector's Pack      2,183 G1C   G1 Credits   2026-10-16
-Cisco Uber Bundle             2,153 G1C   G1 Credits   2026-10-11
+Mirage S-24                 1,039 G1C   2026-10-16 18:00   G1 Credits
+Vehicle Collector's Pack    2,183 G1C   2026-10-16 18:00   G1 Credits
+Cisco Uber Bundle           2,153 G1C   2026-10-11 12:00   G1 Credits
 ```
 
-Include the `Checkout G1C` rows as well. Those are the ones with the money you paid. You can paste the same page twice without counting it twice.
+The two GamersFirst pages order their columns differently, and only the first shows the time. Both work, and a purchase copied from both counts once.
 
 ## How I used SQL
 
@@ -76,7 +75,7 @@ erDiagram
 - **Missing pages mean missing money.** The receipt only knows what you paste. If G1C left over doesn't match your balance in the game, a page may be missing or you were given G1C.
 - **Identical purchases split across two pages** look like a repeat. The page tells you what it skipped and lets you add it anyway.
 - **The history has no currency.** The currency menu only changes the symbol. It doesn't convert anything.
-- **Without Checkout rows, the total is an estimate.** Item rows only show G1C, so the page uses the basic US price of the day: 80 G1C per $1 before July 9, 2018, and 100 since ([query](site/sql/queries/list_price_estimate.sql)). Bonus G1C from bigger packs, sales and tax are not included. The date and rates are from [Little Orbit's announcement](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). The idea of pricing each item by its date comes from [kevkof's purchase history tool](https://kevkof.com/history/).
+- **Without Checkout rows, the total is an estimate.** If your Checkout rows cover only some of your items, the receipt shows the total you paid and estimates the rest separately. Item rows only show G1C, so the page uses the basic US price of the day: 80 G1C per $1 before July 9, 2018, and 100 since ([query](site/sql/queries/list_price_estimate.sql)). Bonus G1C from bigger packs, sales and tax are not included. The date and rates are from [Little Orbit's announcement](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). The idea of pricing each item by its date comes from [kevkof's purchase history tool](https://kevkof.com/history/).
 - **Money per item assumes you spend your oldest G1C first.** The history doesn't say which pack paid for what.
 - **Your receipt lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
 
