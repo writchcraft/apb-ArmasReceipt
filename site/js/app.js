@@ -30,7 +30,11 @@ async function fetchText(path) {
 }
 
 function render() {
-  renderReceipt(element('receipt'), ledger.query('totals')[0], currency);
+  renderReceipt(element('receipt'), {
+    totals: ledger.query('totals')[0],
+    estimate: ledger.query('list_price_estimate')[0],
+    currency,
+  });
   renderReport(element('report'), {
     ledger, sql, currency, view, actions: { downloadText, downloadDatabase, clear },
   });

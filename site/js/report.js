@@ -12,35 +12,43 @@ GROUP BY bought_on
 ORDER BY spent DESC
 LIMIT 5;`;
 
-// Little Orbit changed what a dollar buys around its Independence Day sale in 2018:
-// https://apbreloaded.blogspot.com/2018/
-const G1C_CHANGE = { date: '2018-07-01', label: 'Jul 2018' };
+// A US dollar went from 80 to 100 G1C on this day. The rates are in list_price_estimate.sql.
+const G1C_CHANGE = { date: '2018-07-09', label: 'Jul 2018' };
 
 const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) => entry.target.redraw?.()));
 
-export function renderReceipt(host, totals, currency) {
+export function renderReceipt(host, { totals, estimate, currency }) {
   const line = (label, value, className = '') =>
     h('div', { className: `line ${className}` }, h('dt', {}, label), h('dd', {}, value));
   const difference = totals.g1c_bought - totals.g1c_spent;
+  const isEstimate = totals.items > 0 && totals.topups + totals.cash_items === 0;
+
+  let note = 'If G1C left over does not match your balance, some pages may be missing.';
+  if (isEstimate) {
+    note = 'Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since. '
+      + 'Paste your Checkout G1C rows to see what you really paid.';
+  } else if (difference < 0) {
+    note = 'You spent more G1C than you bought here. Some top-up pages may be missing, or you were given G1C.';
+  }
 
   host.replaceChildren(...[
-    h('p', { className: 'receipt-title' }, 'Total spent'),
-    h('p', { className: 'total', id: 'total' }, formatMoney(totals.spent_cents, currency)),
+    h('p', { className: 'receipt-title' }, isEstimate ? 'Estimated total' : 'Total spent'),
+    h('p', { className: 'total', id: 'total' }, isEstimate
+      ? formatMoney(estimate.usd_cents, 'USD')
+      : formatMoney(totals.spent_cents, currency)),
     h('p', { className: 'receipt-dates' }, totals.first_day
       ? `${formatDay(totals.first_day)} to ${formatDay(totals.last_day)}`
       : 'Paste your first page to start'),
     h('dl', {},
-      line(count(totals.topups, 'G1C top-up'), formatMoney(totals.topup_cents, currency)),
+      !isEstimate && line(count(totals.topups, 'G1C top-up'), formatMoney(totals.topup_cents, currency)),
       totals.cash_items > 0
         && line(`${count(totals.cash_items, 'item')} paid with money`, formatMoney(totals.cash_cents, currency)),
-      line('G1C bought', formatNumber(totals.g1c_bought), 'rule'),
+      !isEstimate && line('G1C bought', formatNumber(totals.g1c_bought), 'rule'),
       line(`G1C spent on ${count(totals.items, 'item')}`, formatNumber(totals.g1c_spent)),
-      line('G1C left over', formatNumber(difference)),
-      line('Average price of 1,000 G1C',
+      !isEstimate && line('G1C left over', formatNumber(difference)),
+      !isEstimate && line('Average price of 1,000 G1C',
         totals.cents_per_1000 === null ? '–' : formatMoney(totals.cents_per_1000, currency), 'rule')),
-    totals.first_day && h('p', { className: 'receipt-note' }, difference < 0
-      ? 'You spent more G1C than you bought here. Some top-up pages may be missing, or you were given G1C.'
-      : 'If G1C left over does not match your balance, some pages may be missing.'),
+    totals.first_day && h('p', { className: 'receipt-note' }, note),
   ].filter(Boolean));
 }
 
@@ -110,7 +118,7 @@ function priceSection({ ledger, sql, money, axisMoney, totals }) {
   return section({
     title: 'What 1,000 G1C cost you',
     intro: `Each dot is one top-up. Lower is better value. The dashed line is your average, ${money(totals.cents_per_1000)}.${
-      showChange ? ' In July 2018, Little Orbit changed G1C to 100 per US dollar.' : ''}`,
+      showChange ? ' On July 9, 2018, a US dollar went from 80 to 100 G1C.' : ''}`,
     sql: sql['queries/g1c_price_history'],
     body: chartHost((host) => dotChart(host, rows.map((row) => ({
       date: row.bought_on,

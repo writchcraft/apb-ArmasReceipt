@@ -7,6 +7,7 @@ export const SQL_FILES = [
   'import/find_repeats',
   'import/add_purchases',
   'queries/totals',
+  'queries/list_price_estimate',
   'queries/spending_over_time',
   'queries/g1c_price_history',
   'queries/pack_prices',

@@ -153,6 +153,14 @@ test('items are valued at the latest G1C price on the day they were bought', () 
   assert.equal(value['Paid in money'], 500);
 });
 
+test('items without top-ups are estimated at the basic G1C price of their day', () => {
+  const estimate = (...lines) => ledgerWith(...lines).query('list_price_estimate')[0].usd_cents;
+  near(estimate(item('Old', '800', '2018-07-08')), 1000);
+  near(estimate(item('New', '800', '2018-07-09')), 800);
+  near(estimate(item('Old', '80', '2012-01-01'), item('New', '1,000', '2026-01-01'), topUp('500', '6.00', '2026-01-01')), 1100);
+  assert.equal(newLedger().query('list_price_estimate')[0].usd_cents, 0);
+});
+
 test('payment method shares add up to one', () => {
   const rows = ledgerWith(
     topUp('500', '6.00', '2026-01-01', 'Steam'),
