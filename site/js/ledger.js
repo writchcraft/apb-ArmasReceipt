@@ -6,6 +6,7 @@ export const SQL_FILES = [
   'import/add_names',
   'import/find_repeats',
   'import/add_purchases',
+  'views/g1c_used',
   'queries/totals',
   'queries/list_price_estimate',
   'queries/spending_over_time',
@@ -36,13 +37,13 @@ export class Ledger {
     this.#SQL = SQL;
     this.#sql = sql;
     this.#db = new SQL.Database(saved);
-    this.#db.run('PRAGMA foreign_keys = ON');
     if (!saved) {
       this.#db.exec(sql.schema);
     } else if (this.#db.exec('PRAGMA user_version')[0].values[0][0] !== SCHEMA_VERSION) {
       this.#db.close();
       throw new Error('The saved receipt was made by a different version of this page.');
     }
+    this.#connect();
   }
 
   /** Runs one of the files in sql/queries and returns its rows as objects. */
@@ -99,6 +100,7 @@ export class Ledger {
   runOnCopy(text, maxRows = 200) {
     const copy = new this.#SQL.Database(this.toBytes());
     try {
+      copy.exec(this.#sql['views/g1c_used']);
       let result = { columns: [], values: [], hasMore: false };
       for (const statement of copy.iterateStatements(text)) {
         const columns = statement.getColumnNames();
@@ -117,7 +119,7 @@ export class Ledger {
   /** The database as an .sqlite file. */
   toBytes() {
     const bytes = this.#db.export();
-    this.#db.run('PRAGMA foreign_keys = ON'); // export() reopens the database
+    this.#connect(); // export() may reopen the database
     return bytes;
   }
 
@@ -130,6 +132,12 @@ export class Ledger {
 
   close() {
     this.#db.close();
+  }
+
+  /** Sets up what belongs to the connection and is not saved in the file. */
+  #connect() {
+    this.#db.run('PRAGMA foreign_keys = ON');
+    this.#db.exec(this.#sql['views/g1c_used']);
   }
 
   #select(name, params = {}) {

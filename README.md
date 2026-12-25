@@ -20,7 +20,7 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 - Total money spent, G1C bought, G1C spent and G1C left over
 - Spending per month or year
 - What 1,000 G1C cost you each time, and which packs were the best value
-- What each item cost in G1C, with an estimate in money
+- What each item cost in G1C and in money
 - A box for writing your own SQL queries against your purchases
 - Light and dark themes, matching your system unless you choose one
 
@@ -51,7 +51,7 @@ Every number on the page comes from a file in [`site/sql`](site/sql). The page s
 
 **Following the G1C price.** `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. If your top-ups go back far enough, the chart also marks July 9, 2018, when a US dollar [went from 80 to 100 G1C](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
 
-**Turning G1C back into money.** Each item is valued at the G1C price of the latest top-up on or before the day it was bought. ([item costs](site/sql/queries/item_costs.sql))
+**Turning G1C back into money.** Items use up the oldest G1C first, so one item can be paid for by several packs at different prices. Running totals put all the bought G1C on one line. Each pack owns a stretch of it, each item uses up the next stretch, and a join finds where they overlap. An item can't use G1C that was bought after it, and G1C that no pack explains is left without a price. A test compares the result with a step-by-step simulation of 60 random histories. ([packs used](site/sql/views/g1c_used.sql), [item costs](site/sql/queries/item_costs.sql))
 
 Prices are stored as whole cents, so totals have no rounding errors.
 
@@ -76,7 +76,7 @@ erDiagram
 - **Identical purchases split across two pages** look like a repeat. The page tells you what it skipped and lets you add it anyway.
 - **The history has no currency.** The currency menu only changes the symbol. It doesn't convert anything.
 - **Without Checkout rows, the total is an estimate.** Item rows only show G1C, so the page uses the basic US price of the day: 80 G1C per $1 before July 9, 2018, and 100 since ([query](site/sql/queries/list_price_estimate.sql)). Bonus G1C from bigger packs, sales and tax are not included. The date and rates are from [Little Orbit's announcement](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). The idea of pricing each item by its date comes from [kevkof's purchase history tool](https://kevkof.com/history/).
-- **Money per item is an estimate.** G1C from different top-ups gets mixed in your balance.
+- **Money per item assumes you spend your oldest G1C first.** The history doesn't say which pack paid for what.
 - **Your receipt lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
 
 ## Privacy

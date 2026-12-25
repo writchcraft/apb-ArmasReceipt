@@ -177,13 +177,13 @@ function itemSection({ ledger, sql, money }) {
   if (!rows.length) return null;
   return section({
     title: 'Where it went',
-    intro: 'The money column is an estimate. It uses the G1C price of your latest top-up before each item. A dash means there was no earlier top-up.',
-    sql: sql['queries/item_costs'],
+    intro: 'Cost uses up your oldest G1C first, at the price you paid for it. A dash means your earlier top-ups do not cover the item.',
+    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_used']}`,
     body: table([
       { label: 'Item', value: (row) => row.item },
       { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
       { label: 'G1C', number: true, value: (row) => formatNumber(row.g1c_spent) },
-      { label: 'About', number: true, value: (row) => (row.value_cents === null ? '–' : money(row.value_cents)) },
+      { label: 'Cost', number: true, value: (row) => (row.value_cents === null ? '–' : money(row.value_cents)) },
     ], rows),
   });
 }
@@ -207,7 +207,7 @@ function querySection({ ledger, view }) {
   };
   return h('section', { className: 'panel wide' },
     h('h2', {}, 'Ask your own question'),
-    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports.'),
+    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used.'),
     h('label', { htmlFor: 'query' }, 'SQLite query'),
     input,
     h('div', { className: 'actions' }, h('button', { type: 'button', onclick: run }, 'Run query')),

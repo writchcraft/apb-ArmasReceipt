@@ -137,20 +137,69 @@ test('pack prices are ranked by value and keep price changes apart', () => {
   assert.equal(rows[1].last_bought, '2026-03-01');
 });
 
-test('items are valued at the latest G1C price on the day they were bought', () => {
+test('items use up the oldest G1C first', () => {
+  const ledger = ledgerWith(
+    item('Split', '1,000', '2026-03-01'),
+    item('First', '600', '2026-01-10'),
+    topUp('1,000', '20.00', '2026-02-10'),
+    topUp('1,000', '10.00', '2026-01-10'),
+    'Paid in money\t5.00\tPayPal\t2026-01-01',
+  );
+  const cost = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
+  near(cost.First, 600);
+  near(cost.Split, 400 + 1200);
+  assert.equal(cost['Paid in money'], 500);
+});
+
+test('items never use G1C that was bought later', () => {
   const ledger = ledgerWith(
     topUp('1,000', '10.00', '2026-01-10'),
     topUp('1,000', '20.00', '2026-02-10'),
     item('Too early', '100', '2026-01-09'),
-    item('Same day', '200', '2026-01-10'),
+    item('Too big', '1,500', '2026-01-11'),
     item('Later', '300', '2026-03-01'),
-    'Paid in money\t5.00\tPayPal\t2026-01-01',
   );
-  const value = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
-  assert.equal(value['Too early'], null);
-  near(value['Same day'], 200);
-  near(value.Later, 600);
-  assert.equal(value['Paid in money'], 500);
+  const cost = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
+  assert.equal(cost['Too early'], null);
+  assert.equal(cost['Too big'], null);
+  near(cost.Later, 600);
+});
+
+test('pack costs match a step-by-step simulation', () => {
+  let seed = 7;
+  const random = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let round = 0; round < 60; round += 1) {
+    const events = Array.from({ length: 40 }, (_, i) => ({
+      date: `2026-0${1 + random(9)}-1${random(3)}`, isItem: random(3) > 0, g1c: 1 + random(900), cents: 1 + random(5000), name: `Item ${i}`,
+    })).sort((a, b) => a.date.localeCompare(b.date) || a.isItem - b.isItem);
+
+    const queue = [];
+    const expected = {};
+    for (const event of events) {
+      if (!event.isItem) { queue.push({ left: event.g1c, price: event.cents / event.g1c }); continue; }
+      let needed = event.g1c;
+      let cost = 0;
+      while (needed > 0 && queue.length) {
+        const used = Math.min(needed, queue[0].left);
+        cost += used * queue[0].price;
+        needed -= used;
+        queue[0].left -= used;
+        if (queue[0].left === 0) queue.shift();
+      }
+      expected[event.name] = needed === 0 ? cost : null;
+    }
+
+    const ledger = ledgerWith(...events.toReversed().map((event) => (event.isItem
+      ? item(event.name, String(event.g1c), event.date)
+      : topUp(String(event.g1c), (event.cents / 100).toFixed(2), event.date))));
+    const rows = ledger.query('item_costs');
+    assert.equal(rows.length, Object.keys(expected).length);
+    for (const row of rows) {
+      if (expected[row.item] === null) assert.equal(row.value_cents, null);
+      else assert.ok(Math.abs(row.value_cents - expected[row.item]) < 1e-6, row.item);
+    }
+    ledger.close();
+  }
 });
 
 test('items without top-ups are estimated at the basic G1C price of their day', () => {
@@ -182,6 +231,7 @@ test('a saved database can be opened again', () => {
   const reopened = newLedger(original.toBytes());
   assert.deepEqual(totals(reopened), totals(original));
   assert.deepEqual(totals(original), totals(ledgerWith(PURCHASES)));
+  assert.deepEqual(reopened.query('item_costs'), original.query('item_costs'));
 });
 
 test('typed SQL runs on a copy', () => {
