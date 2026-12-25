@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The page may only talk to its own files, so pasted purchases cannot be sent anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Armas Ledger: what have you spent on APB?</title>
+  <meta name="description" content="Paste your GamersFirst purchase history and see how much money and G1C you have spent on APB Reloaded. Everything stays in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/sql.js/sql-wasm-browser.js" defer></script>
+  <script src="js/app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <span class="brand"><img src="icon.svg" alt="" width="28" height="28">Armas Ledger</span>
+    <label class="currency">Currency you paid in <select id="currency"></select></label>
+  </header>
+
+  <main>
+    <div class="start">
+      <section class="paste" aria-labelledby="title">
+        <h1 id="title">What have you spent on APB?</h1>
+        <p class="lead">Paste your GamersFirst purchase history. The total adds itself up.</p>
+        <ol>
+          <li>On GamersFirst, open <b>My Account</b>, then <b>Purchase History</b>.</li>
+          <li>Select the rows in the table and copy them.</li>
+          <li>Paste them below. Repeat for each page, and for your G1C purchases.</li>
+        </ol>
+        <label for="paste-box">Purchases</label>
+        <textarea id="paste-box" rows="6" spellcheck="false" autocomplete="off" placeholder="Checkout G1C (1,100)   12.00   PayPal   2025-06-21&#10;500 Joker Tickets   80 G1C   G1 Credits   2025-06-22"></textarea>
+        <div class="actions">
+          <button type="button" id="add" class="primary" disabled>Add purchases</button>
+          <button type="button" id="sample" disabled>Try sample data</button>
+        </div>
+        <div id="status" role="status">Loading the database…</div>
+        <p class="small">Your purchases stay in this browser. Nothing is uploaded.</p>
+      </section>
+
+      <section class="receipt" id="receipt" aria-label="Totals"></section>
+    </div>
+
+    <div id="report" hidden></div>
+  </main>
+
+  <footer>
+    <p>Fan-made. Not affiliated with GamersFirst or Little Orbit.</p>
+    <p><a href="https://github.com/writchcraft/apb-ArmasLedger">Source code</a></p>
+  </footer>
+  <noscript>This page needs JavaScript to add up your purchases.</noscript>
+</body>
+</html>
