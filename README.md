@@ -22,7 +22,14 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 - A box for writing your own SQL queries against your purchases
 - Light and dark themes, matching your system unless you choose one
 
-Copy a page of the table, paste it, and repeat for the next page. You can paste the same page twice without counting it twice.
+## How to use it
+
+1. Sign in to GamersFirst and open your [APB purchase history](https://www.gamersfirst.com/purchase-history/apb). You can also get there from **My Account > Purchase History**.
+2. Select all the rows in the table, from the first purchase to the last date, and copy them.
+3. Paste them into Armas Receipt. The total updates straight away.
+4. Go to the next page of the table and repeat until you reach the end.
+
+Include both kinds of rows: G1C you bought with money, such as `Checkout G1C (1,100)`, and items you bought with G1C. You can paste the same page twice without counting it twice.
 
 ## How I used SQL
 
