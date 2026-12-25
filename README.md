@@ -49,7 +49,7 @@ Every number on the page comes from a file in [`site/sql`](site/sql). The page s
 
 **Keeping the empty months.** Grouping by month would leave out months without purchases and make the gaps invisible. A recursive query builds the full calendar first, and a window function adds the running total. ([spending over time](site/sql/queries/spending_over_time.sql))
 
-**Following the G1C price.** `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. If your top-ups go back far enough, the chart also marks July 9, 2018, when a US dollar went from 80 to 100 G1C. ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
+**Following the G1C price.** `LAG()` compares each top-up with the one before it, and `RANK()` orders the packs by value. If your top-ups go back far enough, the chart also marks July 9, 2018, when a US dollar [went from 80 to 100 G1C](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). ([price history](site/sql/queries/g1c_price_history.sql), [packs](site/sql/queries/pack_prices.sql))
 
 **Turning G1C back into money.** Each item is valued at the G1C price of the latest top-up on or before the day it was bought. ([item costs](site/sql/queries/item_costs.sql))
 
@@ -75,7 +75,7 @@ erDiagram
 - **Missing pages mean missing money.** The receipt only knows what you paste. If G1C left over doesn't match your balance in the game, a page may be missing or you were given G1C.
 - **Identical purchases split across two pages** look like a repeat. The page tells you what it skipped and lets you add it anyway.
 - **The history has no currency.** The currency menu only changes the symbol. It doesn't convert anything.
-- **Without Checkout rows, the total is an estimate.** Item rows only show G1C, so the page uses the basic US price of the day: 80 G1C per $1 before July 9, 2018, and 100 since ([query](site/sql/queries/list_price_estimate.sql)). Bonus G1C from bigger packs, sales and tax are not included. The date and rates come from [kevkof's purchase history tool](https://kevkof.com/history/), and [news from that month](https://apbreloaded.blogspot.com/2018/) also describes the change.
+- **Without Checkout rows, the total is an estimate.** Item rows only show G1C, so the page uses the basic US price of the day: 80 G1C per $1 before July 9, 2018, and 100 since ([query](site/sql/queries/list_price_estimate.sql)). Bonus G1C from bigger packs, sales and tax are not included. The date and rates are from [Little Orbit's announcement](https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/). The idea of pricing each item by its date comes from [kevkof's purchase history tool](https://kevkof.com/history/).
 - **Money per item is an estimate.** G1C from different top-ups gets mixed in your balance.
 - **Your receipt lives in one browser.** Clearing site data deletes it. Download the text file as a backup and paste it into any other browser to restore it.
 

@@ -1,5 +1,6 @@
 -- What the items would have cost in US dollars at the basic G1C price of their
 -- day. Used when there are no top-ups to say what was really paid.
+-- Rates: https://forums.gamersfirst.com/topic/2286-6-days-of-player-appreciation-free-premium-armas-sale/
 WITH rates (starts_on, g1c_per_dollar) AS (
     VALUES
         ('0001-01-01', 80),
