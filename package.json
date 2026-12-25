@@ -1,0 +1,25 @@
+{
+  "name": "apb-armasledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Paste your GamersFirst purchase history and see what you spent on APB Reloaded. SQL runs in your browser.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "lint": "eslint .",
+    "vendor": "node scripts/vendor.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "sql.js": "^1.17.0"
+  }
+}

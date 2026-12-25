@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.woff2 binary
+*.wasm binary
+*.jpg binary
+site/vendor/** -text linguist-vendored
+*.sql linguist-detectable
