@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parsePurchases } from '../site/js/parser.js';
+import { newLedger, read } from './helpers.js';
+
+const parse = (text) => parsePurchases(text).rows;
+const topUp = (g1c, price, date, method = 'PayPal') =>
+  `Checkout G1C (${g1c})\t${price}\t${method}\t${date}`;
+const item = (name, g1c, date) => `${name}\t${g1c} G1C\tG1 Credits\t${date}`;
+
+const ledgerWith = (...lines) => {
+  const ledger = newLedger();
+  ledger.add(parse(lines.join('\n')));
+  return ledger;
+};
+const totals = (ledger) => ledger.query('totals')[0];
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+
+test('an empty ledger totals zero', () => {
+  const ledger = newLedger();
+  assert.equal(ledger.isEmpty, true);
+  assert.equal(totals(ledger).spent_cents, 0);
+  assert.equal(totals(ledger).cents_per_1000, null);
+  assert.deepEqual(ledger.query('spending_over_time', { unit: 'month' }), []);
+});
+
+test('totals match a separate count of the sample file', () => {
+  const text = read('data/sample.txt');
+  let cents = 0;
+  let bought = 0;
+  let spent = 0;
+  for (const line of text.trim().split('\n')) {
+    const [name, price] = line.split('\t');
+    if (price.includes('G1C')) spent += parseInt(price.replace(',', ''), 10);
+    else {
+      cents += Math.round(parseFloat(price) * 100);
+      bought += parseInt(name.replace(/^.*\(|,/g, ''), 10);
+    }
+  }
+  assert.ok(cents > 0 && bought > 0 && spent > 0);
+
+  const result = totals(ledgerWith(text));
+  assert.equal(result.spent_cents, cents);
+  assert.equal(result.g1c_bought, bought);
+  assert.equal(result.g1c_spent, spent);
+});
+
+test('money spent directly on items counts towards the total, not the G1C price', () => {
+  const result = totals(ledgerWith(topUp('1,000', '10.00', '2026-01-01'), 'Bundle\t5.00\tPayPal\t2026-01-02'));
+  assert.equal(result.spent_cents, 1500);
+  assert.equal(result.cash_cents, 500);
+  assert.equal(result.cents_per_1000, 1000);
+});
+
+test('identical purchases in one paste all count', () => {
+  const line = topUp('1,100', '12.00', '2026-01-24');
+  assert.equal(totals(ledgerWith(line, line, line)).spent_cents, 3600);
+});
+
+test('pasting the same page again adds nothing', () => {
+  const page = parse(read('data/sample.txt'));
+  const ledger = newLedger();
+  ledger.add(page);
+  const before = totals(ledger);
+
+  const second = ledger.add(page);
+  assert.equal(second.added.length, 0);
+  assert.equal(second.repeats.length, page.length);
+  assert.equal(second.importId, null);
+  assert.deepEqual(totals(ledger), before);
+});
+
+test('overlapping pages only add the new rows', () => {
+  const a = topUp('500', '6.00', '2026-01-01');
+  const b = topUp('500', '6.00', '2026-01-02');
+  const c = topUp('500', '6.00', '2026-01-03');
+  const ledger = ledgerWith(b, a);
+  const result = ledger.add(parse([c, b].join('\n')));
+  assert.deepEqual(result.added.map((row) => row.boughtOn), ['2026-01-03']);
+  assert.deepEqual(result.repeats.map((row) => row.boughtOn), ['2026-01-02']);
+  assert.equal(totals(ledger).spent_cents, 1800);
+});
+
+test('repeats can be added on purpose', () => {
+  const line = topUp('500', '6.00', '2026-01-01');
+  const ledger = ledgerWith(line, line);
+  const { repeats } = ledger.add(parse(line));
+  assert.equal(repeats.length, 1);
+  assert.equal(ledger.add(repeats, { keepRepeats: true }).added.length, 1);
+  assert.equal(totals(ledger).spent_cents, 1800);
+});
+
+test('the latest paste can be undone and pasted again', () => {
+  const ledger = ledgerWith(topUp('500', '6.00', '2026-01-01'));
+  const extra = parse(topUp('1,100', '12.00', '2026-01-02'));
+  ledger.undo(ledger.add(extra).importId);
+  assert.equal(totals(ledger).spent_cents, 600);
+  assert.equal(ledger.add(extra).added.length, 1);
+  assert.equal(totals(ledger).spent_cents, 1800);
+});
+
+test('a failed paste leaves the ledger unchanged and usable', () => {
+  const ledger = ledgerWith(topUp('500', '6.00', '2026-01-01'));
+  const [good] = parse(topUp('500', '6.00', '2026-01-02'));
+  assert.throws(() => ledger.add([good, { ...good, priceCents: -1, boughtOn: '2026-01-03' }]));
+  assert.equal(totals(ledger).spent_cents, 600);
+  assert.equal(ledger.add([good]).added.length, 1);
+});
+
+test('months and years without purchases still appear', () => {
+  const ledger = ledgerWith(topUp('500', '6.00', '2025-11-30'), topUp('1,100', '12.00', '2026-02-01'));
+  const months = ledger.query('spending_over_time', { unit: 'month' });
+  assert.deepEqual(months.map((row) => row.starts_on), ['2025-11-01', '2025-12-01', '2026-01-01', '2026-02-01']);
+  assert.deepEqual(months.map((row) => row.spent_cents), [600, 0, 0, 1200]);
+  assert.deepEqual(months.map((row) => row.running_cents), [600, 600, 600, 1800]);
+  assert.deepEqual(months.map((row) => row.payments), [1, 0, 0, 1]);
+  const years = ledger.query('spending_over_time', { unit: 'year' });
+  assert.deepEqual(years.map((row) => row.spent_cents), [600, 1200]);
+});
+
+test('price history shows what changed between top-ups', () => {
+  const rows = ledgerWith(
+    topUp('1,000', '9.00', '2026-02-01'),
+    topUp('1,000', '10.00', '2026-01-01'),
+  ).query('g1c_price_history');
+  assert.deepEqual(rows.map((row) => row.cents_per_1000), [1000, 900]);
+  assert.deepEqual(rows.map((row) => row.change_cents), [null, -100]);
+});
+
+test('pack prices are ranked by value and keep price changes apart', () => {
+  const rows = ledgerWith(
+    topUp('1,650', '18.00', '2026-01-01'),
+    topUp('1,650', '15.00', '2026-02-01'),
+    topUp('1,650', '18.00', '2026-03-01'),
+  ).query('pack_prices');
+  assert.deepEqual(rows.map((row) => [row.value_rank, row.price_cents, row.times_bought]), [[1, 1500, 1], [2, 1800, 2]]);
+  assert.equal(rows[1].last_bought, '2026-03-01');
+});
+
+test('items are valued at the latest G1C price on the day they were bought', () => {
+  const ledger = ledgerWith(
+    topUp('1,000', '10.00', '2026-01-10'),
+    topUp('1,000', '20.00', '2026-02-10'),
+    item('Too early', '100', '2026-01-09'),
+    item('Same day', '200', '2026-01-10'),
+    item('Later', '300', '2026-03-01'),
+    'Paid in money\t5.00\tPayPal\t2026-01-01',
+  );
+  const value = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
+  assert.equal(value['Too early'], null);
+  near(value['Same day'], 200);
+  near(value.Later, 600);
+  assert.equal(value['Paid in money'], 500);
+});
+
+test('payment method shares add up to one', () => {
+  const rows = ledgerWith(
+    topUp('500', '6.00', '2026-01-01', 'Steam'),
+    topUp('1,650', '18.00', '2026-01-02', 'PayPal'),
+    item('Skin', '479', '2026-01-02'),
+  ).query('payment_methods');
+  assert.deepEqual(rows.map((row) => [row.method, row.share]), [['PayPal', 0.75], ['Steam', 0.25]]);
+});
+
+test('the text export rebuilds the same ledger', () => {
+  const original = ledgerWith(read('data/sample.txt'), 'Bundle\t1234.05\tPayPal\t2026-01-02');
+  const copy = ledgerWith(original.toText());
+  assert.deepEqual(totals(copy), totals(original));
+  assert.equal(copy.toText(), original.toText());
+});
+
+test('a saved database can be opened again', () => {
+  const original = ledgerWith(read('data/sample.txt'));
+  const reopened = newLedger(original.toBytes());
+  assert.deepEqual(totals(reopened), totals(original));
+  assert.deepEqual(totals(original), totals(ledgerWith(read('data/sample.txt'))));
+});
+
+test('typed SQL runs on a copy', () => {
+  const ledger = ledgerWith(read('data/sample.txt'));
+  const before = totals(ledger);
+  const result = ledger.runOnCopy('DELETE FROM purchases; SELECT COUNT(*) AS n FROM purchases');
+  assert.deepEqual(result, { columns: ['n'], values: [[0]], hasMore: false });
+  assert.deepEqual(totals(ledger), before);
+  assert.throws(() => ledger.runOnCopy('SELECT nope'));
+  assert.equal(ledger.runOnCopy('SELECT * FROM purchases', 5).hasMore, true);
+});
