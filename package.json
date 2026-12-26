@@ -12,7 +12,8 @@
     "start": "node scripts/serve.js",
     "test": "node --test",
     "lint": "eslint .",
-    "vendor": "node scripts/vendor.js"
+    "vendor": "node scripts/vendor.js",
+    "rates": "node scripts/exchange-rates.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

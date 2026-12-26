@@ -31,6 +31,7 @@ items_bought AS (
 )
 SELECT
     items_bought.purchase_id,
+    items_bought.bought_on,
     100.0 * items_bought.g1c_out / periods.g1c_per_dollar    AS usd_cents,
     items_bought.unpaid_g1c,
     100.0 * items_bought.unpaid_g1c / periods.g1c_per_dollar AS unpaid_usd_cents

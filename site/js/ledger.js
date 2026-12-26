@@ -8,6 +8,7 @@ export const SQL_FILES = [
   'import/add_purchases',
   'views/g1c_used',
   'views/g1c_list_price',
+  'views/exchange_rates',
   'queries/totals',
   'queries/list_price_estimate',
   'queries/spending_over_time',
@@ -146,6 +147,7 @@ export class Ledger {
   #addViews(db) {
     db.exec(this.#sql['views/g1c_used']);
     db.exec(this.#sql['views/g1c_list_price']); // reads g1c_used
+    db.exec(this.#sql['views/exchange_rates']);
   }
 
   #select(name, params = {}) {

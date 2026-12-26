@@ -32,7 +32,7 @@ async function fetchText(path) {
 function render() {
   renderReceipt(element('receipt'), {
     totals: ledger.query('totals')[0],
-    estimate: ledger.query('list_price_estimate')[0],
+    estimate: ledger.query('list_price_estimate', { currency })[0],
     currency,
   });
   renderReport(element('report'), {

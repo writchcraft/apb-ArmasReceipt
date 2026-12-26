@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CURRENCIES } from '../site/js/format.js';
 import { parsePurchases } from '../site/js/parser.js';
 import { newLedger, PURCHASES } from './helpers.js';
 
@@ -13,6 +14,7 @@ const ledgerWith = (...lines) => {
   ledger.add(parse(lines.join('\n')));
   return ledger;
 };
+const USD = { currency: 'USD' };
 const totals = (ledger) => ledger.query('totals')[0];
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
@@ -158,7 +160,7 @@ test('items use up the oldest G1C first', () => {
     topUp('1,000', '10.00', '2026-01-10'),
     'Paid in money\t5.00\tPayPal\t2026-01-01',
   );
-  const cost = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
+  const cost = Object.fromEntries(ledger.query('item_costs', USD).map((row) => [row.item, row.value_cents]));
   near(cost.First, 600);
   near(cost.Split, 400 + 1200);
   assert.equal(cost['Paid in money'], 500);
@@ -176,7 +178,7 @@ test('items never use G1C that was bought later', () => {
     item('Too big', '1,500', '2026-01-11'),
     item('Later', '300', '2026-03-01'),
   );
-  const cost = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, row.value_cents]));
+  const cost = Object.fromEntries(ledger.query('item_costs', USD).map((row) => [row.item, row.value_cents]));
   assert.equal(cost['Too early'], null);
   assert.equal(cost['Too big'], null);
   near(cost.Later, 600);
@@ -209,7 +211,7 @@ test('pack costs match a step-by-step simulation', () => {
     const ledger = ledgerWith(...events.toReversed().map((event) => (event.isItem
       ? item(event.name, String(event.g1c), event.date)
       : topUp(String(event.g1c), (event.cents / 100).toFixed(2), event.date))));
-    const rows = ledger.query('item_costs');
+    const rows = ledger.query('item_costs', USD);
     assert.equal(rows.length, Object.keys(expected).length);
     for (const row of rows) {
       if (expected[row.item] === null) assert.equal(row.value_cents, null);
@@ -221,7 +223,7 @@ test('pack costs match a step-by-step simulation', () => {
 
 test('years add up to the totals', () => {
   const ledger = ledgerWith(PURCHASES);
-  const years = ledger.query('by_year');
+  const years = ledger.query('by_year', USD);
   const sum = (key) => years.reduce((total, row) => total + row[key], 0);
   assert.ok(years.length > 1);
   assert.deepEqual(
@@ -231,7 +233,7 @@ test('years add up to the totals', () => {
 });
 
 test('G1C no top-up paid for is estimated at the basic G1C price of their day', () => {
-  const estimate = (...lines) => ledgerWith(...lines).query('list_price_estimate')[0].usd_cents;
+  const estimate = (...lines) => ledgerWith(...lines).query('list_price_estimate', USD)[0].cents;
   near(estimate(item('Old', '800', '2018-07-08')), 1000);
   near(estimate(item('New', '800', '2018-07-09')), 800);
 
@@ -239,10 +241,10 @@ test('G1C no top-up paid for is estimated at the basic G1C price of their day', 
     item('Old', '80', '2012-01-01'),
     item('New', '1,000', '2026-01-01'),
     topUp('600', '6.00', '2026-01-01'),
-  ).query('list_price_estimate')[0];
+  ).query('list_price_estimate', USD)[0];
   assert.equal(partly.g1c, 480);
-  near(partly.usd_cents, 100 + 400);
-  assert.equal(newLedger().query('list_price_estimate')[0].usd_cents, 0);
+  near(partly.cents, 100 + 400);
+  assert.equal(newLedger().query('list_price_estimate', USD)[0].cents, 0);
 });
 
 test('items and years without top-ups show the same estimate as the receipt', () => {
@@ -251,11 +253,11 @@ test('items and years without top-ups show the same estimate as the receipt', ()
     item('Hat', '800', '2018-07-09'),
     item('Car', '1,000', '2026-01-01'),
   );
-  const items = ledger.query('item_costs');
-  assert.deepEqual(items.map((row) => [row.item, row.value_cents, row.estimated_usd_cents]), [['Hat', null, 1800], ['Car', null, 1000]]);
-  const years = ledger.query('by_year');
-  assert.deepEqual(years.map((row) => [row.year, row.spent_cents, row.estimated_usd_cents]), [['2026', 0, 1000], ['2018', 0, 1800]]);
-  assert.equal(ledger.query('list_price_estimate')[0].usd_cents, 2800);
+  const items = ledger.query('item_costs', USD);
+  assert.deepEqual(items.map((row) => [row.item, row.value_cents, row.estimated_cents]), [['Hat', null, 1800], ['Car', null, 1000]]);
+  const years = ledger.query('by_year', USD);
+  assert.deepEqual(years.map((row) => [row.year, row.spent_cents, row.estimated_cents]), [['2026', 0, 1000], ['2018', 0, 1800]]);
+  assert.equal(ledger.query('list_price_estimate', USD)[0].cents, 2800);
 });
 
 test('only what top-ups do not cover is estimated', () => {
@@ -264,9 +266,30 @@ test('only what top-ups do not cover is estimated', () => {
     topUp('500', '4.00', '2026-01-15'),
     item('Early', '300', '2025-12-01'),
   );
-  const items = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, [row.value_cents, row.estimated_usd_cents]]));
+  const items = Object.fromEntries(ledger.query('item_costs', USD).map((row) => [row.item, [row.value_cents, row.estimated_cents]]));
   assert.deepEqual(items, { Later: [400, null], Early: [null, 300] });
-  assert.deepEqual(ledger.query('by_year').map((row) => [row.spent_cents, row.estimated_usd_cents]), [[400, 0], [0, 300]]);
+  assert.deepEqual(ledger.query('by_year', USD).map((row) => [row.spent_cents, row.estimated_cents]), [[400, 0], [0, 300]]);
+});
+
+test('estimates are converted at the rate of the year, but payments are not', () => {
+  const ledger = ledgerWith(
+    item('Hat', '1,000', '2024-06-01'),
+    item('Hat', '1,000', '2022-12-31'),
+    topUp('500', '6.00', '2026-01-01'),
+  );
+  const rate = (currency, day) => ledger.runOnCopy(
+    `SELECT per_dollar FROM exchange_rates WHERE currency = '${currency}' AND '${day}' >= starts_on AND '${day}' < ends_on`,
+  ).values.flat();
+  for (const currency of CURRENCIES) {
+    for (const day of ['2005-01-01', '2010-01-01', '2022-12-31', '2024-06-01', '2099-01-01']) assert.equal(rate(currency, day).length, 1);
+    const expected = 1000 * (rate(currency, '2024-06-01')[0] + rate(currency, '2022-12-31')[0]);
+    near(ledger.query('list_price_estimate', { currency })[0].cents, expected);
+    near(ledger.query('item_costs', { currency })[0].estimated_cents, expected);
+    const years = ledger.query('by_year', { currency });
+    near(years.reduce((sum, row) => sum + row.estimated_cents, 0), expected);
+    assert.equal(years[0].spent_cents, 600);
+  }
+  assert.deepEqual([rate('USD', '2024-06-01'), rate('GBP', '2024-06-01')], [[1], [0.7823]]);
 });
 
 test('payment method shares add up to one', () => {
@@ -290,7 +313,7 @@ test('a saved database can be opened again', () => {
   const reopened = newLedger(original.toBytes());
   assert.deepEqual(totals(reopened), totals(original));
   assert.deepEqual(totals(original), totals(ledgerWith(PURCHASES)));
-  assert.deepEqual(reopened.query('item_costs'), original.query('item_costs'));
+  assert.deepEqual(reopened.query('item_costs', USD), original.query('item_costs', USD));
 });
 
 test('typed SQL runs on a copy', () => {

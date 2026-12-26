@@ -19,7 +19,7 @@ const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) =
 
 // Without a single payment, all money shown is estimated.
 const onlyItems = (totals) => totals.items > 0 && totals.topups + totals.cash_items === 0;
-const about = (usdCents) => `~${formatMoney(usdCents, 'USD')}`;
+const converted = (currency) => (currency === 'USD' ? '' : `, converted to ${currency} at the average rate of each year`);
 
 export function renderReceipt(host, { totals, estimate, currency }) {
   const line = (label, value, className = '') =>
@@ -29,17 +29,17 @@ export function renderReceipt(host, { totals, estimate, currency }) {
 
   let note = 'If G1C left over does not match your balance, some pages may be missing.';
   if (isEstimate) {
-    note = 'Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since. '
+    note = `Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since${converted(currency)}. `
       + 'Paste your Checkout G1C rows to see what you really paid.';
   } else if (estimate.g1c > 0) {
     note = `The total only counts the Checkout G1C rows you pasted. They do not cover ${formatNumber(estimate.g1c)} of the G1C you spent. `
-      + `If you bought that too, it cost about ${formatMoney(estimate.usd_cents, 'USD')} more at the basic US price.`;
+      + `If you bought that too, it cost about ${formatMoney(estimate.cents, currency)} more at the basic US price${converted(currency)}.`;
   }
 
   host.replaceChildren(...[
     h('p', { className: 'receipt-title' }, isEstimate ? 'Estimated total' : 'Total spent'),
     h('p', { className: 'total', id: 'total' }, isEstimate
-      ? formatMoney(estimate.usd_cents, 'USD')
+      ? formatMoney(estimate.cents, currency)
       : formatMoney(totals.spent_cents, currency)),
     h('p', { className: 'receipt-dates' }, totals.first_day
       ? `${formatDay(totals.first_day)} to ${formatDay(totals.last_day)}`
@@ -180,24 +180,24 @@ function methodSection({ ledger, sql, money }) {
 
 const unbroken = (text) => text.replaceAll(' ', '\u00a0');
 
-function itemSection({ ledger, sql, money, totals }) {
-  const rows = ledger.query('item_costs');
+function itemSection({ ledger, sql, money, totals, currency }) {
+  const rows = ledger.query('item_costs', { currency });
   if (!rows.length) return null;
   const packs = ledger.query('item_packs');
   const cost = (row) => {
     if (row.value_cents !== null) return money(row.value_cents);
-    return row.estimated_usd_cents === null ? '–' : about(row.estimated_usd_cents);
+    return row.estimated_cents === null ? '–' : `~${money(row.estimated_cents)}`;
   };
   let intro = 'Cost uses up your oldest G1C first, at the price you paid for it.';
   if (onlyItems(totals)) {
     intro = 'Costs are estimated at the basic US price of G1C on the day you bought the item.';
-  } else if (rows.some((row) => row.estimated_usd_cents !== null)) {
+  } else if (rows.some((row) => row.estimated_cents !== null)) {
     intro += ' A ~ means your top-ups do not cover the item, so it shows the basic US price.';
   }
   return section({
     title: 'Where it went',
     intro,
-    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_list_price']}\n${sql['views/g1c_used']}`,
+    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_list_price']}\n${sql['views/g1c_used']}\n${sql['views/exchange_rates']}`,
     body: table([
       { label: 'Item', value: (row) => row.item },
       { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
@@ -214,23 +214,23 @@ function itemSection({ ledger, sql, money, totals }) {
   });
 }
 
-function yearSection({ ledger, sql, money, totals }) {
-  const rows = ledger.query('by_year');
+function yearSection({ ledger, sql, money, totals, currency }) {
+  const rows = ledger.query('by_year', { currency });
   const isEstimate = onlyItems(totals);
-  const hasEstimate = rows.some((row) => row.estimated_usd_cents > 0);
+  const hasEstimate = rows.some((row) => row.estimated_cents > 0);
   return section({
     title: 'Year by year',
     intro: hasEstimate && (isEstimate
       ? 'Spending is estimated at the basic US price of G1C on the day you bought each item.'
       : 'Not covered is the basic US price of the G1C that your top-ups do not cover.'),
-    sql: `${sql['queries/by_year']}\n${sql['views/g1c_list_price']}`,
+    sql: `${sql['queries/by_year']}\n${sql['views/g1c_list_price']}\n${sql['views/exchange_rates']}`,
     body: table([
       { label: 'Year', value: (row) => row.year },
       !isEstimate && { label: 'Spent', number: true, value: (row) => money(row.spent_cents) },
       hasEstimate && {
         label: isEstimate ? 'Spent' : 'Not covered',
         number: true,
-        value: (row) => (row.estimated_usd_cents > 0 ? about(row.estimated_usd_cents) : '–'),
+        value: (row) => (row.estimated_cents > 0 ? `~${money(row.estimated_cents)}` : '–'),
       },
       !isEstimate && { label: 'G1C bought', number: true, value: (row) => formatNumber(row.g1c_bought) },
       { label: 'G1C spent', number: true, value: (row) => formatNumber(row.g1c_spent) },
@@ -257,7 +257,7 @@ function querySection({ ledger, view }) {
   };
   return h('section', { className: 'panel wide' },
     h('h2', {}, 'Ask your own question'),
-    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used, g1c_list_price.'),
+    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used, g1c_list_price, exchange_rates.'),
     h('label', { htmlFor: 'query' }, 'SQLite query'),
     input,
     h('div', { className: 'actions' }, h('button', { type: 'button', onclick: run }, 'Run query')),
@@ -296,6 +296,7 @@ export function renderReport(host, { ledger, sql, currency, view, actions }) {
     sql,
     view,
     actions,
+    currency,
     totals: ledger.query('totals')[0],
     money: (cents) => formatMoney(cents, currency),
     axisMoney: (cents, step) => formatAxisMoney(cents, currency, step),
