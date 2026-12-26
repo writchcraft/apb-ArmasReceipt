@@ -36,10 +36,11 @@ function render() {
     currency,
   });
   renderReport(element('report'), {
-    ledger, sql, currency, view, actions: { downloadText, downloadDatabase, clear },
+    ledger, sql, currency, view, actions: { downloadText, downloadDatabase },
   });
   // The greyed-out example goes away once there is a real total beside it.
   pasteBox.placeholder = ledger.isEmpty ? EXAMPLE_ROWS : 'Paste more purchases here';
+  element('clear').hidden = ledger.isEmpty;
 }
 
 function replaceLedger(saved) {
@@ -113,10 +114,11 @@ async function addFromBox() {
 }
 
 async function clear() {
-  if (!window.confirm('Delete every purchase from this browser? This cannot be undone.')) return;
+  if (!window.confirm('Clear every purchase from this browser? This cannot be undone.')) return;
   replaceLedger();
   render();
-  say('Everything was deleted.');
+  say('Purchases cleared.');
+  pasteBox.focus();
   await save();
 }
 
@@ -174,6 +176,7 @@ async function start() {
 
   element('add').disabled = false;
   element('add').addEventListener('click', addFromBox);
+  element('clear').addEventListener('click', clear);
   // A paste into the empty box counts straight away, so pages can be pasted one after another.
   pasteBox.addEventListener('paste', () => {
     if (!pasteBox.value.trim()) setTimeout(addFromBox);

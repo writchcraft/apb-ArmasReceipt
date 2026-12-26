@@ -271,8 +271,7 @@ function allSection({ ledger, sql, actions }) {
     h('p', { className: 'intro' }, 'Keep the text file as a backup. Paste its contents above to load it on another device.'),
     h('div', { className: 'actions' },
       h('button', { type: 'button', onclick: actions.downloadText }, 'Download text'),
-      h('button', { type: 'button', onclick: actions.downloadDatabase }, 'Download SQLite'),
-      h('button', { type: 'button', className: 'danger', onclick: actions.clear }, 'Delete everything')),
+      h('button', { type: 'button', onclick: actions.downloadDatabase }, 'Download SQLite')),
     h('div', { className: 'more' },
       details(`Show ${count(rows.length, 'purchase')}`, table([
         { label: 'Purchase', value: (row) => row.purchase },
