@@ -12,16 +12,20 @@ GROUP BY bought_on
 ORDER BY spent DESC
 LIMIT 5;`;
 
-// A US dollar went from 80 to 100 G1C on this day. The rates are in list_price_estimate.sql.
+// A US dollar went from 80 to 100 G1C on this day. The rates are in views/g1c_list_price.sql.
 const G1C_CHANGE = { date: '2018-07-09', label: 'Jul 2018' };
 
 const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) => entry.target.redraw?.()));
+
+// Without a single payment, all money shown is estimated.
+const onlyItems = (totals) => totals.items > 0 && totals.topups + totals.cash_items === 0;
+const about = (usdCents) => `~${formatMoney(usdCents, 'USD')}`;
 
 export function renderReceipt(host, { totals, estimate, currency }) {
   const line = (label, value, className = '') =>
     h('div', { className: `line ${className}` }, h('dt', {}, label), h('dd', {}, value));
   const leftOver = totals.g1c_bought - totals.g1c_spent + estimate.g1c;
-  const isEstimate = totals.items > 0 && totals.topups + totals.cash_items === 0;
+  const isEstimate = onlyItems(totals);
 
   let note = 'If G1C left over does not match your balance, some pages may be missing.';
   if (isEstimate) {
@@ -176,19 +180,29 @@ function methodSection({ ledger, sql, money }) {
 
 const unbroken = (text) => text.replaceAll(' ', '\u00a0');
 
-function itemSection({ ledger, sql, money }) {
+function itemSection({ ledger, sql, money, totals }) {
   const rows = ledger.query('item_costs');
   if (!rows.length) return null;
   const packs = ledger.query('item_packs');
+  const cost = (row) => {
+    if (row.value_cents !== null) return money(row.value_cents);
+    return row.estimated_usd_cents === null ? '–' : about(row.estimated_usd_cents);
+  };
+  let intro = 'Cost uses up your oldest G1C first, at the price you paid for it.';
+  if (onlyItems(totals)) {
+    intro = 'Costs are estimated at the basic US price of G1C on the day you bought the item.';
+  } else if (rows.some((row) => row.estimated_usd_cents !== null)) {
+    intro += ' A ~ means your top-ups do not cover the item, so it shows the basic US price.';
+  }
   return section({
     title: 'Where it went',
-    intro: 'Cost uses up your oldest G1C first, at the price you paid for it. A dash means your earlier top-ups do not cover the item.',
-    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_used']}`,
+    intro,
+    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_list_price']}\n${sql['views/g1c_used']}`,
     body: table([
       { label: 'Item', value: (row) => row.item },
       { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
       { label: 'G1C', number: true, value: (row) => formatNumber(row.g1c_spent) },
-      { label: 'Cost', number: true, value: (row) => (row.value_cents === null ? '–' : money(row.value_cents)) },
+      { label: 'Cost', number: true, value: cost },
     ], rows),
     extra: packs.length > 0 && details('Which packs paid', table([
       { label: 'Item', value: (row) => row.item },
@@ -200,16 +214,27 @@ function itemSection({ ledger, sql, money }) {
   });
 }
 
-function yearSection({ ledger, sql, money }) {
+function yearSection({ ledger, sql, money, totals }) {
+  const rows = ledger.query('by_year');
+  const isEstimate = onlyItems(totals);
+  const hasEstimate = rows.some((row) => row.estimated_usd_cents > 0);
   return section({
     title: 'Year by year',
-    sql: sql['queries/by_year'],
+    intro: hasEstimate && (isEstimate
+      ? 'Spending is estimated at the basic US price of G1C on the day you bought each item.'
+      : 'Not covered is the basic US price of the G1C that your top-ups do not cover.'),
+    sql: `${sql['queries/by_year']}\n${sql['views/g1c_list_price']}`,
     body: table([
       { label: 'Year', value: (row) => row.year },
-      { label: 'Spent', number: true, value: (row) => money(row.spent_cents) },
-      { label: 'G1C bought', number: true, value: (row) => formatNumber(row.g1c_bought) },
+      !isEstimate && { label: 'Spent', number: true, value: (row) => money(row.spent_cents) },
+      hasEstimate && {
+        label: isEstimate ? 'Spent' : 'Not covered',
+        number: true,
+        value: (row) => (row.estimated_usd_cents > 0 ? about(row.estimated_usd_cents) : '–'),
+      },
+      !isEstimate && { label: 'G1C bought', number: true, value: (row) => formatNumber(row.g1c_bought) },
       { label: 'G1C spent', number: true, value: (row) => formatNumber(row.g1c_spent) },
-    ], ledger.query('by_year')),
+    ].filter(Boolean), rows),
   });
 }
 
@@ -232,7 +257,7 @@ function querySection({ ledger, view }) {
   };
   return h('section', { className: 'panel wide' },
     h('h2', {}, 'Ask your own question'),
-    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used.'),
+    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used, g1c_list_price.'),
     h('label', { htmlFor: 'query' }, 'SQLite query'),
     input,
     h('div', { className: 'actions' }, h('button', { type: 'button', onclick: run }, 'Run query')),

@@ -245,6 +245,30 @@ test('G1C no top-up paid for is estimated at the basic G1C price of their day', 
   assert.equal(newLedger().query('list_price_estimate')[0].usd_cents, 0);
 });
 
+test('items and years without top-ups show the same estimate as the receipt', () => {
+  const ledger = ledgerWith(
+    item('Hat', '800', '2018-07-08'),
+    item('Hat', '800', '2018-07-09'),
+    item('Car', '1,000', '2026-01-01'),
+  );
+  const items = ledger.query('item_costs');
+  assert.deepEqual(items.map((row) => [row.item, row.value_cents, row.estimated_usd_cents]), [['Hat', null, 1800], ['Car', null, 1000]]);
+  const years = ledger.query('by_year');
+  assert.deepEqual(years.map((row) => [row.year, row.spent_cents, row.estimated_usd_cents]), [['2026', 0, 1000], ['2018', 0, 1800]]);
+  assert.equal(ledger.query('list_price_estimate')[0].usd_cents, 2800);
+});
+
+test('only what top-ups do not cover is estimated', () => {
+  const ledger = ledgerWith(
+    item('Later', '500', '2026-02-01'),
+    topUp('500', '4.00', '2026-01-15'),
+    item('Early', '300', '2025-12-01'),
+  );
+  const items = Object.fromEntries(ledger.query('item_costs').map((row) => [row.item, [row.value_cents, row.estimated_usd_cents]]));
+  assert.deepEqual(items, { Later: [400, null], Early: [null, 300] });
+  assert.deepEqual(ledger.query('by_year').map((row) => [row.spent_cents, row.estimated_usd_cents]), [[400, 0], [0, 300]]);
+});
+
 test('payment method shares add up to one', () => {
   const rows = ledgerWith(
     topUp('500', '6.00', '2026-01-01', 'Steam'),
