@@ -196,10 +196,6 @@ async function start() {
   element('add').addEventListener('click', addFromBox);
   element('clear').addEventListener('click', askToClear);
   setUpClearDialog();
-  // A paste into the empty box counts straight away, so pages can be pasted one after another.
-  pasteBox.addEventListener('paste', () => {
-    if (!pasteBox.value.trim()) setTimeout(addFromBox);
-  });
   otherTabs.addEventListener('message', async () => {
     replaceLedger(await loadBytes());
     render();

@@ -28,7 +28,8 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 ## How to use it
 
 1. Sign in to GamersFirst and open your [APB purchase history](https://www.gamersfirst.com/marketplace/ingame/purchase_history.php?gameID=20). It shows everything you bought with G1C on one page.
-2. Select everything on that page, copy it and paste it into Armas Receipt. The total updates straight away.
+2. Select everything on that page, copy it and paste it into Armas Receipt.
+3. Press **Add purchases**.
 
 Rows look like this:
 
