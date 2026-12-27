@@ -63,6 +63,17 @@
     <div id="report" hidden></div>
   </main>
 
+  <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-text">
+    <div class="dialog-box">
+      <h2 id="clear-title">Clear your purchases?</h2>
+      <p id="clear-text">This removes <strong id="clear-count"></strong> from this browser. You cannot undo it.</p>
+      <div class="actions">
+        <button type="button" id="clear-no" autofocus>Keep them</button>
+        <button type="button" id="clear-yes" class="danger-fill">Clear purchases</button>
+      </div>
+    </div>
+  </dialog>
+
   <footer>
     <p>Fan-made. Not affiliated with GamersFirst or Little Orbit.</p>
     <p><a href="https://github.com/writchcraft/apb-ArmasReceipt">github.com/writchcraft/apb-ArmasReceipt</a></p>

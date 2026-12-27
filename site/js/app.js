@@ -9,6 +9,7 @@ const CURRENCY_KEY = 'armas-receipt.currency';
 const element = (id) => document.getElementById(id);
 const pasteBox = element('paste-box');
 const status = element('status');
+const clearDialog = element('clear-dialog');
 const EXAMPLE_ROWS = pasteBox.placeholder;
 
 const view = {}; // choices that survive a redraw: chart grouping, typed query
@@ -113,8 +114,25 @@ async function addFromBox() {
   if (await addRows(rows, { unread })) pasteBox.value = '';
 }
 
+function askToClear() {
+  const purchases = ledger.query('all_purchases').length;
+  element('clear-count').textContent = purchases === 1 ? 'your 1 purchase' : `all ${count(purchases, 'purchase')}`;
+  clearDialog.showModal();
+}
+
+function setUpClearDialog() {
+  element('clear-no').addEventListener('click', () => clearDialog.close());
+  element('clear-yes').addEventListener('click', () => {
+    clearDialog.close();
+    clear();
+  });
+  // The dialog has no padding, so a click on the dialog itself is a click outside its box.
+  clearDialog.addEventListener('click', (event) => {
+    if (event.target === clearDialog) clearDialog.close();
+  });
+}
+
 async function clear() {
-  if (!window.confirm('Clear every purchase from this browser? This cannot be undone.')) return;
   replaceLedger();
   render();
   say('Purchases cleared.');
@@ -176,7 +194,8 @@ async function start() {
 
   element('add').disabled = false;
   element('add').addEventListener('click', addFromBox);
-  element('clear').addEventListener('click', clear);
+  element('clear').addEventListener('click', askToClear);
+  setUpClearDialog();
   // A paste into the empty box counts straight away, so pages can be pasted one after another.
   pasteBox.addEventListener('paste', () => {
     if (!pasteBox.value.trim()) setTimeout(addFromBox);

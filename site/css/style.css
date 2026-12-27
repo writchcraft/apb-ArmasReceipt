@@ -16,6 +16,7 @@
   --field-line: light-dark(#757d86, #6b747e);
   --series: light-dark(#257de0, #338ced);
   --problem: light-dark(#a8231f, #ff9b94);
+  --problem-fill: #b3261e;
   --accent: #ffd21f;
   --accent-ink: #17191c;
   --paper: light-dark(#fffef9, #e9e8e2);
@@ -63,10 +64,18 @@ button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.55; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 button.danger { color: var(--problem); }
+button.danger-fill { background: var(--problem-fill); border-color: var(--problem-fill); color: #ffffff; }
 button.link { min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 textarea { display: block; width: 100%; padding: 12px; resize: vertical; font: 400 0.92rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
 textarea::placeholder { color: var(--example); opacity: 1; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+/* Asking before clearing */
+dialog { width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 6px; background: var(--panel); color: var(--ink); overflow: hidden; }
+dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.dialog-box { padding: 26px; border-top: 6px solid var(--accent); }
+.dialog-box p { margin-top: 10px; }
+.dialog-box .actions { justify-content: flex-end; margin-top: 24px; }
 
 /* Paste form and receipt */
 .start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 32px 64px; align-items: start; padding: 24px 0 48px; }
