@@ -42,7 +42,7 @@ Pasting the same purchases again doesn't count them twice.
 
 ## How I used SQL
 
-Every number on the page comes from a file in [`site/sql`](site/sql). The page shows the SQL under each section, and the tests run the same files.
+Every number on the page comes from a file in [`site/sql`](site/sql). The page lists the SQL in "The SQL behind this page" at the bottom, and the tests run the same files.
 
 **Spotting repeats without an order number.** Two identical rows could be one purchase pasted twice, or two real purchases on the same day. I number identical rows within each paste using `ROW_NUMBER()`, and a `UNIQUE` constraint includes that number. Three identical top-ups in one paste all count. Pasting that page again adds nothing. ([schema](site/sql/schema.sql), [import](site/sql/import/add_purchases.sql))
 

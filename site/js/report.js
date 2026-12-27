@@ -5,12 +5,29 @@ import {
   count, formatAxisMoney, formatDay, formatMoney, formatNumber, formatPeriod, formatShare,
 } from './format.js';
 
-const DEFAULT_QUERY = `-- Your most expensive days
-SELECT bought_on, SUM(price_cents) / 100.0 AS spent
+const DEFAULT_QUERY = `-- The days you spent the most G1C
+SELECT bought_on, SUM(g1c_out) AS g1c_spent
 FROM purchases
 GROUP BY bought_on
-ORDER BY spent DESC
+ORDER BY g1c_spent DESC
 LIMIT 5;`;
+
+// The files behind each part of the page, as listed in the SQL section.
+const SQL_BEHIND = [
+  ['Receipt', ['queries/totals', 'queries/list_price_estimate']],
+  ['Spending over time', ['queries/spending_over_time']],
+  ['What 1,000 G1C cost you', ['queries/g1c_price_history']],
+  ['Packs you bought', ['queries/pack_prices']],
+  ['Where it went', ['queries/item_costs', 'queries/item_packs']],
+  ['How you paid', ['queries/payment_methods']],
+  ['Year by year', ['queries/by_year']],
+  ['All purchases', ['queries/all_purchases']],
+  ['Which pack paid for which item', ['views/g1c_used']],
+  ['Basic US price of G1C', ['views/g1c_list_price']],
+  ['Exchange rates', ['views/exchange_rates']],
+  ['Adding purchases and skipping repeats', ['import/add_names', 'import/find_repeats', 'import/add_purchases']],
+  ['Tables', ['schema']],
+];
 
 // A US dollar went from 80 to 100 G1C on this day. The rates are in views/g1c_list_price.sql.
 const G1C_CHANGE = { date: '2018-07-09', label: 'Jul 2018' };
@@ -62,12 +79,12 @@ function details(summary, content) {
   return h('details', {}, h('summary', {}, summary), content);
 }
 
-function section({ title, intro, body, sql, extra }) {
-  return h('section', { className: 'panel' },
+function section({ title, intro, body, extra, wide }) {
+  return h('section', { className: wide ? 'panel wide' : 'panel' },
     h('h2', {}, title),
     intro && h('p', { className: 'intro' }, intro),
     body,
-    h('div', { className: 'more' }, extra, sql && details('SQL', h('pre', { tabIndex: 0 }, sql))));
+    extra && h('div', { className: 'more' }, extra));
 }
 
 function chartHost(draw) {
@@ -83,7 +100,7 @@ function chartHost(draw) {
   return host;
 }
 
-function spendingSection({ ledger, sql, money, axisMoney, view, redraw }) {
+function spendingSection({ ledger, money, axisMoney, view, redraw }) {
   const months = ledger.query('spending_over_time', { unit: 'month' });
   if (!months.length) return null;
   const unit = view.unit ?? (months.length > 36 ? 'year' : 'month');
@@ -98,7 +115,6 @@ function spendingSection({ ledger, sql, money, axisMoney, view, redraw }) {
 
   return section({
     title: 'Spending over time',
-    sql: sql['queries/spending_over_time'],
     body: [
       h('div', { className: 'toggle', role: 'group', 'aria-label': 'Group by' }, choice('month', 'Month'), choice('year', 'Year')),
       chartHost((host) => columnChart(host, rows.map((row) => ({
@@ -116,7 +132,7 @@ function spendingSection({ ledger, sql, money, axisMoney, view, redraw }) {
   });
 }
 
-function priceSection({ ledger, sql, money, axisMoney, totals }) {
+function priceSection({ ledger, money, axisMoney, totals }) {
   const rows = ledger.query('g1c_price_history');
   if (!rows.length) return null;
   const showChange = rows[0].bought_on < G1C_CHANGE.date && rows.at(-1).bought_on >= G1C_CHANGE.date;
@@ -125,7 +141,6 @@ function priceSection({ ledger, sql, money, axisMoney, totals }) {
     title: 'What 1,000 G1C cost you',
     intro: `Each dot is one top-up. Lower is better value. The dashed line is your average, ${money(totals.cents_per_1000)}.${
       showChange ? ' On July 9, 2018, a US dollar went from 80 to 100 G1C.' : ''}`,
-    sql: sql['queries/g1c_price_history'],
     body: chartHost((host) => dotChart(host, rows.map((row) => ({
       date: row.bought_on,
       value: row.cents_per_1000,
@@ -146,13 +161,12 @@ function priceSection({ ledger, sql, money, axisMoney, totals }) {
   });
 }
 
-function packSection({ ledger, sql, money }) {
+function packSection({ ledger, money }) {
   const rows = ledger.query('pack_prices');
   if (!rows.length) return null;
   return section({
     title: 'Packs you bought, best value first',
     intro: 'A pack is listed once for each price you paid.',
-    sql: sql['queries/pack_prices'],
     body: table([
       { label: 'Pack', value: (row) => `${formatNumber(row.g1c_in)} G1C` },
       { label: 'Price', number: true, value: (row) => money(row.price_cents) },
@@ -163,12 +177,11 @@ function packSection({ ledger, sql, money }) {
   });
 }
 
-function methodSection({ ledger, sql, money }) {
+function methodSection({ ledger, money }) {
   const rows = ledger.query('payment_methods');
   if (!rows.length) return null;
   return section({
     title: 'How you paid',
-    sql: sql['queries/payment_methods'],
     body: table([
       { label: 'Method', value: (row) => row.method },
       { label: 'Payments', number: true, value: (row) => formatNumber(row.payments) },
@@ -180,7 +193,7 @@ function methodSection({ ledger, sql, money }) {
 
 const unbroken = (text) => text.replaceAll(' ', '\u00a0');
 
-function itemSection({ ledger, sql, money, totals, currency }) {
+function itemSection({ ledger, money, totals, currency }) {
   const rows = ledger.query('item_costs', { currency });
   if (!rows.length) return null;
   const packs = ledger.query('item_packs');
@@ -197,7 +210,6 @@ function itemSection({ ledger, sql, money, totals, currency }) {
   return section({
     title: 'Where it went',
     intro,
-    sql: `${sql['queries/item_costs']}\n${sql['views/g1c_list_price']}\n${sql['views/g1c_used']}\n${sql['views/exchange_rates']}`,
     body: table([
       { label: 'Item', value: (row) => row.item },
       { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
@@ -214,7 +226,7 @@ function itemSection({ ledger, sql, money, totals, currency }) {
   });
 }
 
-function yearSection({ ledger, sql, money, totals, currency }) {
+function yearSection({ ledger, money, totals, currency }) {
   const rows = ledger.query('by_year', { currency });
   const isEstimate = onlyItems(totals);
   const hasEstimate = rows.some((row) => row.estimated_cents > 0);
@@ -223,7 +235,6 @@ function yearSection({ ledger, sql, money, totals, currency }) {
     intro: hasEstimate && (isEstimate
       ? 'Spending is estimated at the basic US price of G1C on the day you bought each item.'
       : 'Not covered is the basic US price of the G1C that your top-ups do not cover.'),
-    sql: `${sql['queries/by_year']}\n${sql['views/g1c_list_price']}\n${sql['views/exchange_rates']}`,
     body: table([
       { label: 'Year', value: (row) => row.year },
       !isEstimate && { label: 'Spent', number: true, value: (row) => money(row.spent_cents) },
@@ -238,7 +249,7 @@ function yearSection({ ledger, sql, money, totals, currency }) {
   });
 }
 
-function querySection({ ledger, view }) {
+function sqlSection({ ledger, sql, view, actions }) {
   const input = h('textarea', { id: 'query', rows: 7, spellcheck: false, value: view.query ?? DEFAULT_QUERY });
   const output = h('div', { className: 'query-result', 'aria-live': 'polite' });
   const run = () => {
@@ -255,31 +266,38 @@ function querySection({ ledger, view }) {
       output.replaceChildren(h('p', { className: 'problem' }, `SQLite says: ${error.message}`));
     }
   };
-  return h('section', { className: 'panel wide' },
-    h('h2', {}, 'Ask your own question'),
-    h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used, g1c_list_price, exchange_rates.'),
-    h('label', { htmlFor: 'query' }, 'SQLite query'),
-    input,
-    h('div', { className: 'actions' }, h('button', { type: 'button', onclick: run }, 'Run query')),
-    output);
+  return h('details', {
+    className: 'panel wide', open: view.sqlOpen ?? false, ontoggle: (event) => { view.sqlOpen = event.target.open; },
+  },
+  h('summary', {}, h('h2', {}, 'The SQL behind this page')),
+  h('p', { className: 'intro' }, 'Every number above comes from SQL that runs in your browser. You can read it, or write your own.'),
+  h('div', { className: 'more' }, SQL_BEHIND.map(([title, names]) =>
+    details(title, h('pre', { tabIndex: 0 }, names.map((name) => sql[name].trim()).join('\n\n'))))),
+  h('h3', {}, 'Ask your own question'),
+  h('p', { className: 'intro' }, 'Runs on a copy, so you cannot break your receipt. Tables: purchases, items, payment_methods, imports, g1c_used, g1c_list_price, exchange_rates.'),
+  h('label', { htmlFor: 'query' }, 'SQLite query'),
+  input,
+  h('div', { className: 'actions' },
+    h('button', { type: 'button', onclick: run }, 'Run query'),
+    h('button', { type: 'button', onclick: actions.downloadDatabase }, 'Download SQLite')),
+  output);
 }
 
-function allSection({ ledger, sql, actions }) {
+function allSection({ ledger, actions }) {
   const rows = ledger.query('all_purchases');
-  return h('section', { className: 'panel wide' },
-    h('h2', {}, 'All purchases'),
-    h('p', { className: 'intro' }, 'Keep the text file as a backup. Paste its contents above to load it on another device.'),
-    h('div', { className: 'actions' },
-      h('button', { type: 'button', onclick: actions.downloadText }, 'Download text'),
-      h('button', { type: 'button', onclick: actions.downloadDatabase }, 'Download SQLite')),
-    h('div', { className: 'more' },
-      details(`Show ${count(rows.length, 'purchase')}`, table([
-        { label: 'Purchase', value: (row) => row.purchase },
-        { label: 'Price', number: true, value: (row) => row.price },
-        { label: 'Payment', value: (row) => row.payment },
-        { label: 'Date', value: (row) => formatDay(row.date_purchased) },
-      ], rows)),
-      details('SQL', h('pre', { tabIndex: 0 }, sql['queries/all_purchases']))));
+  return section({
+    title: 'All purchases',
+    wide: true,
+    intro: 'Keep the text file as a backup. Paste its contents above to load it on another device.',
+    body: h('div', { className: 'actions' },
+      h('button', { type: 'button', onclick: actions.downloadText }, 'Download text')),
+    extra: details(`Show ${count(rows.length, 'purchase')}`, table([
+      { label: 'Purchase', value: (row) => row.purchase },
+      { label: 'Price', number: true, value: (row) => row.price },
+      { label: 'Payment', value: (row) => row.payment },
+      { label: 'Date', value: (row) => formatDay(row.date_purchased) },
+    ], rows)),
+  });
 }
 
 export function renderReport(host, { ledger, sql, currency, view, actions }) {
@@ -305,7 +323,7 @@ export function renderReport(host, { ledger, sql, currency, view, actions }) {
     },
   };
   const sections = [
-    spendingSection, priceSection, packSection, itemSection, methodSection, yearSection, querySection, allSection,
+    spendingSection, priceSection, packSection, itemSection, methodSection, yearSection, allSection, sqlSection,
   ].map((build) => build(context)).filter(Boolean);
   host.replaceChildren(...sections);
 }

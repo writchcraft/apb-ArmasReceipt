@@ -107,6 +107,8 @@ textarea::placeholder { color: var(--example); opacity: 1; }
 .more { margin-top: 14px; }
 .more details + details { margin-top: 8px; }
 summary { width: fit-content; cursor: pointer; font-weight: 600; }
+summary h2 { display: inline; }
+.panel > h3 { margin: 24px 0 0; font: 600 1.25rem/1.1 var(--condensed); }
 details[open] > summary { margin-bottom: 8px; }
 pre { margin: 0; padding: 14px; overflow: auto; max-height: 340px; border: 1px solid var(--line); border-radius: 4px; background: var(--field); font: 400 0.84rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; }
 
