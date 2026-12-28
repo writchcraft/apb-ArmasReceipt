@@ -260,6 +260,25 @@ test('items and years without top-ups show the same estimate as the receipt', ()
   assert.equal(ledger.query('list_price_estimate', USD)[0].cents, 2800);
 });
 
+test('items can be searched by part of their name', () => {
+  const ledger = ledgerWith(
+    topUp('1,000', '10.00', '2026-01-01'),
+    item('500 Joker Tickets', '80', '2026-01-02'),
+    item('500 Joker Tickets', '80', '2026-01-03'),
+    item('Joker Mask 100%', '200', '2025-12-01'),
+    item('Mirage S-24', '300', '2026-01-02'),
+  );
+  const find = (search) => ledger.query('item_costs', { ...USD, search });
+
+  const found = find('joker');
+  assert.deepEqual(found.map((row) => row.item), ['Joker Mask 100%', '500 Joker Tickets']);
+  assert.deepEqual([found[0].found_g1c, found[0].found_estimates], [360, 1]);
+  near(found[0].found_cents, 160 + 200);
+  assert.deepEqual(find('100%').map((row) => row.item), ['Joker Mask 100%']);
+  assert.equal(find('_').length, 0);
+  assert.equal(find('').length, 3);
+});
+
 test('only what top-ups do not cover is estimated', () => {
   const ledger = ledgerWith(
     item('Later', '500', '2026-02-01'),

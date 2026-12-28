@@ -145,6 +145,7 @@ function setUpClearDialog() {
 
 async function clear() {
   replaceLedger();
+  view.itemSearch = '';
   render();
   say('Purchases cleared.');
   pasteBox.focus();

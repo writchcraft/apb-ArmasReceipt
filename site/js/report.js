@@ -32,6 +32,9 @@ const SQL_BEHIND = [
 // A US dollar went from 80 to 100 G1C on this day. The rates are in views/g1c_list_price.sql.
 const G1C_CHANGE = { date: '2018-07-09', label: 'Jul 2018' };
 
+// A list with more items than this gets a search box.
+const SEARCH_FROM = 10;
+
 const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) => entry.target.redraw?.()));
 
 // Without a single payment, all money shown is estimated.
@@ -193,7 +196,33 @@ function methodSection({ ledger, money }) {
 
 const unbroken = (text) => text.replaceAll(' ', '\u00a0');
 
-function itemSection({ ledger, money, totals, currency }) {
+function itemSearch({ ledger, money, currency, view, showItems }) {
+  const found = h('p', { className: 'small', role: 'status' });
+  const items = h('div');
+  const search = (text) => {
+    view.itemSearch = text;
+    const rows = ledger.query('item_costs', { currency, search: text.trim() });
+    items.replaceChildren(rows.length ? showItems(rows) : '');
+    if (!text.trim()) found.textContent = '';
+    else if (!rows.length) found.textContent = 'No items found.';
+    else {
+      const [{ found_g1c: g1c, found_cents: cents, found_estimates: estimates }] = rows;
+      found.textContent = [
+        count(rows.length, 'item'),
+        `${formatNumber(g1c)} G1C`,
+        cents !== null && `${estimates ? '~' : ''}${money(cents)}`,
+      ].filter(Boolean).join(', ');
+    }
+  };
+  const input = h('input', {
+    type: 'search', id: 'item-search', autocomplete: 'off', spellcheck: false, value: view.itemSearch ?? '',
+    oninput: (event) => search(event.target.value),
+  });
+  search(input.value);
+  return h('div', { className: 'search' }, h('label', { htmlFor: 'item-search' }, 'Find an item'), input, found, items);
+}
+
+function itemSection({ ledger, money, totals, currency, view }) {
   const rows = ledger.query('item_costs', { currency });
   if (!rows.length) return null;
   const packs = ledger.query('item_packs');
@@ -207,15 +236,18 @@ function itemSection({ ledger, money, totals, currency }) {
   } else if (rows.some((row) => row.estimated_cents !== null)) {
     intro += ' A ~ means your top-ups do not cover the item, so it shows the basic US price.';
   }
+  const columns = [
+    { label: 'Item', value: (row) => row.item },
+    { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
+    { label: 'G1C', number: true, value: (row) => formatNumber(row.g1c_spent) },
+    { label: 'Cost', number: true, value: cost },
+  ];
   return section({
     title: 'Where it went',
     intro,
-    body: table([
-      { label: 'Item', value: (row) => row.item },
-      { label: 'Bought', number: true, value: (row) => `${formatNumber(row.times_bought)}×` },
-      { label: 'G1C', number: true, value: (row) => formatNumber(row.g1c_spent) },
-      { label: 'Cost', number: true, value: cost },
-    ], rows),
+    body: rows.length > SEARCH_FROM
+      ? itemSearch({ ledger, money, currency, view, showItems: (found) => table(columns, found) })
+      : table(columns, rows),
     extra: packs.length > 0 && details('Which packs paid', table([
       { label: 'Item', value: (row) => row.item },
       { label: 'Bought', value: (row) => unbroken(formatDay(row.bought_on)) },
