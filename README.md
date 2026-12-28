@@ -22,6 +22,8 @@ GamersFirst lists your purchases but does not add them up. The price of G1C has 
 - What 1,000 G1C cost you each time, and which packs were the best value
 - What each item cost in G1C and in money, and which packs paid for it
 - Money and G1C for each year
+- A search box for your items, with what the matches cost together
+- Your receipt as a picture to share, without item names
 - A box for writing your own SQL queries against your purchases
 - Light and dark themes, matching your system unless you choose one
 
@@ -102,6 +104,7 @@ site/                 the whole website, served as it is
   js/parser.js        turns pasted text into rows
   js/ledger.js        runs the SQL files
   js/report.js        draws the receipt, tables and charts
+  js/picture.js       draws the receipt as a picture
   vendor/             SQLite (sql.js) and the Barlow fonts
 scripts/              local server, vendor file updater and link preview source
 tests/                parser, SQL and page checks
