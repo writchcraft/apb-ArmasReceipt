@@ -2,6 +2,7 @@ import { h } from './dom.js';
 import { count, CURRENCIES, formatMoney } from './format.js';
 import { Ledger, SQL_FILES } from './ledger.js';
 import { parsePurchases } from './parser.js';
+import { receiptPicture } from './picture.js';
 import { renderReceipt, renderReport } from './report.js';
 import { deleteBytes, loadBytes, saveBytes } from './storage.js';
 
@@ -42,6 +43,7 @@ function render() {
   // The greyed-out example goes away once there is a real total beside it.
   pasteBox.placeholder = ledger.isEmpty ? EXAMPLE_ROWS : 'Paste more purchases here';
   element('clear').hidden = ledger.isEmpty;
+  element('save-picture').hidden = ledger.isEmpty;
 }
 
 function replaceLedger(saved) {
@@ -158,6 +160,14 @@ function download(name, type, content) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function savePicture() {
+  try {
+    download('armas-receipt.png', 'image/png', await receiptPicture(element('receipt')));
+  } catch (error) {
+    say(h('p', { className: 'problem' }, `Could not make the picture: ${error.message}`));
+  }
+}
+
 function downloadText() {
   download('armas-receipt.txt', 'text/plain', ledger.toText());
 }
@@ -229,6 +239,7 @@ async function start() {
   element('add').disabled = Boolean(damage);
   element('add').addEventListener('click', addFromBox);
   element('clear').addEventListener('click', askToClear);
+  element('save-picture').addEventListener('click', savePicture);
   setUpClearDialog();
   otherTabs.addEventListener('message', async () => {
     replaceLedger(await loadBytes());
