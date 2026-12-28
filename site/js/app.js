@@ -171,6 +171,21 @@ function setUpCurrency() {
   });
 }
 
+/** The page stays usable when the saved purchases cannot be opened. */
+function offerStartOver(saved, error) {
+  const startOver = async () => {
+    await deleteBytes();
+    element('add').disabled = false;
+    say('Ready for new purchases.');
+    pasteBox.focus();
+  };
+  say(
+    h('p', { className: 'problem' }, `Your saved purchases could not be opened: ${error.message}. Starting over deletes them from this browser, and you can paste your purchases again.`),
+    h('div', { className: 'actions' },
+      h('button', { type: 'button', className: 'danger', onclick: startOver }, 'Start over'),
+      h('button', { type: 'button', onclick: () => download('armas-receipt-damaged.sqlite', 'application/vnd.sqlite3', saved) }, 'Download the file')));
+}
+
 async function start() {
   const [module, ...texts] = await Promise.all([
     window.initSqlJs({ locateFile: (file) => `vendor/sql.js/${file}` }),
@@ -186,19 +201,27 @@ async function start() {
   } catch {
     warning = 'This browser blocks storage, so your receipt will not be saved.';
   }
-  replaceLedger(saved);
+  let damage;
+  try {
+    replaceLedger(saved);
+  } catch (error) {
+    damage = error;
+    replaceLedger();
+  }
 
   setUpCurrency();
   render();
-  say(warning);
+  if (damage) offerStartOver(saved, damage);
+  else say(warning);
 
-  element('add').disabled = false;
+  element('add').disabled = Boolean(damage);
   element('add').addEventListener('click', addFromBox);
   element('clear').addEventListener('click', askToClear);
   setUpClearDialog();
   otherTabs.addEventListener('message', async () => {
     replaceLedger(await loadBytes());
     render();
+    element('add').disabled = false;
     say('Updated from another tab.');
   });
 }

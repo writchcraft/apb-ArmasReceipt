@@ -41,13 +41,20 @@ export class Ledger {
     this.#SQL = SQL;
     this.#sql = sql;
     this.#db = new SQL.Database(saved);
-    if (!saved) {
-      this.#db.exec(sql.schema);
-    } else if (this.#db.exec('PRAGMA user_version')[0].values[0][0] !== SCHEMA_VERSION) {
+    try {
+      if (saved) this.#checkSaved();
+      else this.#db.exec(sql.schema);
+    } catch (error) {
       this.#db.close();
-      throw new Error('The saved receipt was made by a different version of this page.');
+      throw error;
     }
     this.#connect();
+  }
+
+  #checkSaved() {
+    const read = (pragma) => this.#db.exec(`PRAGMA ${pragma}`)[0].values[0][0];
+    if (read('quick_check') !== 'ok') throw new Error('the file is damaged');
+    if (read('user_version') !== SCHEMA_VERSION) throw new Error('it was made by a different version of this page');
   }
 
   /** Runs one of the files in sql/queries and returns its rows as objects. */

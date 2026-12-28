@@ -316,6 +316,17 @@ test('a saved database can be opened again', () => {
   assert.deepEqual(reopened.query('item_costs', USD), original.query('item_costs', USD));
 });
 
+test('a damaged save is refused instead of shown as wrong totals', () => {
+  assert.throws(() => newLedger(new Uint8Array(4096).fill(7)));
+
+  const bytes = ledgerWith(PURCHASES).toBytes();
+  assert.throws(() => newLedger(bytes.slice(0, bytes.length / 2)));
+
+  const other = bytes.slice();
+  other[63] = 99; // the last byte of user_version in the file header
+  assert.throws(() => newLedger(other), /different version/);
+});
+
 test('typed SQL runs on a copy', () => {
   const ledger = ledgerWith(PURCHASES);
   const before = totals(ledger);
