@@ -39,6 +39,7 @@ const resizeObserver = new ResizeObserver((entries) => entries.forEach((entry) =
 
 // Without a single payment, all money shown is estimated.
 const onlyItems = (totals) => totals.items > 0 && totals.topups + totals.cash_items === 0;
+const CHECKOUT_PAGE = 'https://www.gamersfirst.com/purchase-history/apb';
 const converted = (currency) => (currency === 'USD' ? '' : `, converted to ${currency} at the average rate of each year`);
 
 export function renderReceipt(host, { totals, estimate, currency }) {
@@ -47,13 +48,19 @@ export function renderReceipt(host, { totals, estimate, currency }) {
   const leftOver = totals.g1c_bought - totals.g1c_spent + estimate.g1c;
   const isEstimate = onlyItems(totals);
 
-  let note = 'If G1C left over does not match your balance, some pages may be missing.';
+  // Advice is left out of the saved picture.
+  const advice = (...content) => h('span', { className: 'advice' }, content);
+  let note = [advice('If G1C left over does not match your balance, some pages may be missing.')];
   if (isEstimate) {
-    note = `Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since${converted(currency)}. `
-      + 'Paste your Checkout G1C rows to see what you really paid.';
+    note = [
+      `Estimated at the basic US price: 80 G1C per $1 before July 9, 2018, and 100 since${converted(currency)}. `,
+      advice('Paste your ',
+        h('a', { href: CHECKOUT_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'Checkout G1C rows'),
+        ' to see what you really paid.'),
+    ];
   } else if (estimate.g1c > 0) {
-    note = `The total only counts the Checkout G1C rows you pasted. They do not cover ${formatNumber(estimate.g1c)} of the G1C you spent. `
-      + `If you bought that too, it cost about ${formatMoney(estimate.cents, currency)} more at the basic US price${converted(currency)}.`;
+    note = [`The total only counts the Checkout G1C rows you pasted. They do not cover ${formatNumber(estimate.g1c)} of the G1C you spent. `
+      + `If you bought that too, it cost about ${formatMoney(estimate.cents, currency)} more at the basic US price${converted(currency)}.`];
   }
 
   host.replaceChildren(...[
