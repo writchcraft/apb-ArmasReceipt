@@ -105,13 +105,24 @@ async function undo(importId) {
   await save();
 }
 
+/** On a phone the receipt is below the paste box, so the new total would go unseen. */
+function showTotal() {
+  const { top, bottom } = element('total').getBoundingClientRect();
+  if (top >= 0 && bottom <= window.innerHeight) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  element('receipt').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+}
+
 async function addFromBox() {
   const { rows, unread } = parsePurchases(pasteBox.value);
   if (!rows.length) {
     say(h('p', { className: 'problem' }, 'No purchases found. Copy whole rows, including the price, payment and date.'));
     return;
   }
-  if (await addRows(rows, { unread })) pasteBox.value = '';
+  if (await addRows(rows, { unread })) {
+    pasteBox.value = '';
+    showTotal();
+  }
 }
 
 function askToClear() {

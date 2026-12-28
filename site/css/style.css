@@ -88,6 +88,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 
 .receipt {
   --tooth: 12px;
+  scroll-margin: 16px;
   padding: 28px 26px calc(24px + var(--tooth));
   background: var(--paper);
   color: var(--paper-ink);
