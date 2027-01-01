@@ -1,31 +1,16 @@
-# Armas Receipt | What have you spent on APB?
+<p align="center">
+  <img src="docs/branding/cover.png" alt="ARMAS Receipt" width="100%">
+</p>
 
-Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
+<p align="center">
+  <img src="https://img.shields.io/badge/APB%20Reloaded-252932" alt="APB Reloaded"> <img src="https://img.shields.io/badge/Browser-e4b831" alt="Browser">
+</p>
 
-**[Open Armas Receipt](https://writchcraft.github.io/apb-ArmasReceipt/)**
+<p align="center">
+  <a href="https://writchcraft.github.io/apb-ArmasReceipt/">Open ARMAS Receipt</a> · <a href="#how-to-use-it">How to use it</a> · <a href="#what-it-shows">What it shows</a> · <a href="#privacy">Privacy</a> · <a href="#run-it-yourself">Run it yourself</a>
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
-  <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up purchases: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
-</picture>
-
-*The screenshot uses [made-up purchases](tests/purchases.txt).*
-
-## Why I made it
-
-GamersFirst lists your purchases but does not add them up. The price of G1C has also changed over the years, so the amount of G1C you bought doesn't tell you what you paid.
-
-## What it shows
-
-- Total money spent, G1C bought, G1C spent and G1C left over
-- Spending per month or year
-- What 1,000 G1C cost you each time, and which packs were the best value
-- What each item cost in G1C and in money, and which packs paid for it
-- Money and G1C for each year
-- A search box for your items, with what the matches cost together
-- Your receipt as a picture to share, without item names
-- A box for writing your own SQL queries against your purchases
-- Light and dark themes, matching your system unless you choose one
+See how much you paid for G1C, how much you spent on items and how your spending changed over time. ARMAS Receipt runs its calculations in your browser using SQLite.
 
 ## How to use it
 
@@ -42,6 +27,29 @@ Cisco Uber Bundle           2,153 G1C   2026-10-11 12:00   G1 Credits
 ```
 
 Pasting the same purchases again doesn't count them twice.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.jpg">
+  <img src="docs/screenshot.jpg" alt="Armas Receipt with made-up purchases: the total spent on a paper receipt, above charts of spending per month and the price of G1C">
+</picture>
+
+*The screenshot uses [made-up purchases](tests/purchases.txt).*
+
+## What it shows
+
+- Total money spent, G1C bought, G1C spent and G1C left over
+- Spending per month or year
+- What 1,000 G1C cost you each time, and which packs were the best value
+- What each item cost in G1C and in money, and which packs paid for it
+- Money and G1C for each year
+- A search box for your items, with what the matches cost together
+- Your receipt as a picture to share, without item names
+- A box for writing your own SQL queries against your purchases
+- Light and dark themes, matching your system unless you choose one
+
+## Why I made it
+
+GamersFirst lists your purchases but does not add them up. The price of G1C has also changed over the years, so the amount of G1C you bought doesn't tell you what you paid.
 
 ## How I used SQL
 
