@@ -1,4 +1,14 @@
-# Armas Receipt | What have you spent on APB?
+<p align="center">
+  <img src="docs/branding/cover.svg" alt="Armas Receipt" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/APB%20Reloaded-253044" alt="APB Reloaded"> <img src="https://img.shields.io/badge/SQLite-36545b" alt="SQLite">
+</p>
+
+<p align="center">
+  <a href="#why-i-made-it">Why I made it</a> · <a href="#what-it-shows">What it shows</a> · <a href="#how-to-use-it">How to use it</a> · <a href="#how-i-used-sql">How I used SQL</a>
+</p>
 
 Paste your purchase history from GamersFirst and see how much money and G1C you have spent on APB Reloaded. **All the adding up is done in SQL**, by an SQLite database running inside the web page. Your purchases never leave your browser.
 
